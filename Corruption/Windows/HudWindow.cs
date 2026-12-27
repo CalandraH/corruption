@@ -23,14 +23,15 @@ public sealed class HudWindow : Window
     private readonly Settings settings;
     private readonly SceneService scene;
     private readonly Balance balance;
-    private readonly Action openMainWindow;
+    /// Opened and closed by the menu button.
+    private readonly Window mainWindow;
 
-    public HudWindow(Settings settings, SceneService scene, Balance balance, Action openMainWindow) : base("Corruption HUD###CorruptionHud", BaseFlags)
+    public HudWindow(Settings settings, SceneService scene, Balance balance, Window mainWindow) : base("Corruption HUD###CorruptionHud", BaseFlags)
     {
         this.settings = settings;
         this.scene = scene;
         this.balance = balance;
-        this.openMainWindow = openMainWindow;
+        this.mainWindow = mainWindow;
         RespectCloseHotkey = false;
         IsOpen = true;
         Position = new Vector2(settings.HudX, settings.HudY);
@@ -76,8 +77,8 @@ public sealed class HudWindow : Window
         Theme.Pill(label, Theme.TierColor(tier));
         ImGui.SameLine();
         ImGui.SetCursorScreenPos(new Vector2(left + width - buttonWidth, ImGui.GetItemRectMin().Y));
-        if (ImGuiComponents.IconButton(FontAwesomeIcon.Bars)) openMainWindow();
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Open Corruption");
+        if (ImGuiComponents.IconButton(FontAwesomeIcon.Bars)) mainWindow.Toggle();
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(mainWindow.IsOpen ? "Close Corruption" : "Open Corruption");
 
         // The title, and a moon event while one is on.
         var title = TitleBook.Equipped(save);

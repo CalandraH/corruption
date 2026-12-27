@@ -98,7 +98,7 @@ public sealed class Plugin : IDalamudPlugin
         changelog = new ChangelogWindow(settings, slappy);
         windows.AddWindow(changelog);
         mainWindow.OpenChangelog = changelog.ShowAll;
-        windows.AddWindow(new HudWindow(settings, scene, balance, () => mainWindow.IsOpen = true));
+        windows.AddWindow(new HudWindow(settings, scene, balance, mainWindow));
         windows.AddWindow(new ClimaxPickerWindow(scene, cummy));
         infoBar = new InfoBar(settings, scene, ToggleMainWindow, ToggleHud);
 
