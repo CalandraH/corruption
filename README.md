@@ -110,9 +110,9 @@ Your animations don't need to match. Each of you just plays something from your 
 
 ## Help and support
 
-Found a bug or need a hand? [Open an issue](https://github.com/RaylaPetal/corruption/issues) or message `raylapetal` on Discord. The **?** button in the main window has both.
+Found a bug or need a hand? **[Join the Discord](https://discord.gg/87eMbV4FU9)** for updates and help, [open an issue](https://github.com/RaylaPetal/corruption/issues), or message `raylapetal` on Discord. The **?** button in the main window has all three.
 
-Enjoying Corruption? You can support it on [Ko-fi](https://ko-fi.com/raylapetal) or [Patreon](https://www.patreon.com/cw/RaylaPetal). 💜
+Enjoying Corruption? You can support it on [Ko-fi](https://ko-fi.com/raylapetal) or [Patreon](https://www.patreon.com/cw/RaylaPetal), and the main window's footer has the same buttons. 💜
 
 ---
 

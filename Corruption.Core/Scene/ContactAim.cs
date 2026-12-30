@@ -63,6 +63,29 @@ public static class ContactAim
         return best;
     }
 
+    /// How deep a shaft is in an opening a Slappy link says it's in: its length less the way from its base to the
+    /// opening, which is how Slappy itself measures. No distance or angle is asked, since Slappy bends the shaft into
+    /// the opening whatever the pose. Null while it's out of reach, or a body lacks the bones.
+    public static Entry? Linked(ShotAim.BoneLookup giver, ShotAim.BoneLookup receiver, string opening)
+    {
+        if (ShotAim.PenisTipPoint(giver) is not { } tip || ShotAim.PenisBasePoint(giver) is not { } root) return null;
+        var length = (tip - root).Length();
+        if (length < ShotAim.MinShaft || PointOf(receiver, opening) is not { } at) return null;
+        var depth = Math.Clamp((length - Vector3.Distance(at, root)) / length, 0, 1);
+        return depth < MinDepth ? null : new Entry(opening, depth, 0);
+    }
+
+    /// Contact by the Slappy links between the two, the deepest when there are several, or null when none of them is in.
+    /// IntoOwn is true for a link into the local character.
+    public static Contact? BetweenLinked(ShotAim.BoneLookup own, ShotAim.BoneLookup theirs, IEnumerable<(bool IntoOwn, string Opening)> links)
+    {
+        Contact? best = null;
+        foreach (var (intoOwn, opening) in links)
+            if ((intoOwn ? Linked(theirs, own, opening) : Linked(own, theirs, opening)) is { } e && (best is null || e.Depth > best.Value.Depth))
+                best = new Contact(!intoOwn, e.Opening, e.Depth);
+        return best;
+    }
+
     /// What a giver can enter on this receiver, by the creampie rules plus the mouth. Empty for a giver without a penis.
     /// With an anatomy left at Not set, the bones have to look like a shown penis: many bodies carry hidden ones.
     public static IReadOnlyList<string> Openings(Anatomy receiver, Anatomy giver, ShotAim.BoneLookup giverBones)

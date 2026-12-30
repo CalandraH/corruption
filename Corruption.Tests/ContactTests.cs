@@ -34,6 +34,36 @@ public class ContactAimTests
 
     private static readonly IReadOnlyList<string> All = [CreampieAim.Pussy, CreampieAim.Ass, ContactAim.Mouth];
 
+    /// A 20 cm shaft with its base this far from the opening, pointing sideways: nowhere near straight in.
+    private static ShotAim.BoneLookup Sideways(Vector3 at, float far)
+    {
+        var root = at + new Vector3(0, 0, far);
+        return Lookup(new() { ["iv_ochinko_a"] = root, ["iv_ochinko_f"] = root + new Vector3(0.2f, 0, 0) });
+    }
+
+    [Fact]
+    public void ALinkedShaftIsMeasuredFromItsBaseWhateverItsAngle()
+    {
+        Assert.Null(ContactAim.Find(Sideways(PussyAt, 0.05f), Receiver, All));
+        var entry = ContactAim.Linked(Sideways(PussyAt, 0.05f), Receiver, CreampieAim.Pussy);
+        Assert.Equal(0.75f, entry!.Value.Depth, 3);
+    }
+
+    [Fact] public void ALinkedShaftOutOfReachIsNotIn() => Assert.Null(ContactAim.Linked(Sideways(PussyAt, 0.3f), Receiver, CreampieAim.Pussy));
+
+    [Fact] public void ALinkNeedsTheOpeningsBone() => Assert.Null(ContactAim.Linked(Sideways(PussyAt, 0.05f), Vanilla, CreampieAim.Pussy));
+
+    [Fact]
+    public void LinkedContactSaysWhoIsEntering()
+    {
+        var into = ContactAim.BetweenLinked(Receiver, Sideways(PussyAt, 0.05f), [(true, CreampieAim.Pussy)]);
+        Assert.False(into!.Value.Entering);
+        var from = ContactAim.BetweenLinked(Sideways(LipsAt, 0.1f), Receiver, [(false, ContactAim.Mouth)]);
+        Assert.True(from!.Value.Entering);
+        Assert.Equal(ContactAim.Mouth, from.Value.Opening);
+        Assert.Null(ContactAim.BetweenLinked(Receiver, Sideways(PussyAt, 0.05f), []));
+    }
+
     [Theory]
     [InlineData(0.2f)]
     [InlineData(0.5f)]

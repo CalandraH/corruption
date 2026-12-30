@@ -2,7 +2,7 @@ using Dalamud.Bindings.ImGui;
 
 namespace Corruption.Windows;
 
-/// Plugin help: a popup with the GitHub issue tracker and the developer's Discord handle.
+/// Plugin help: a popup with the Discord server, the GitHub issue tracker and the developer's Discord handle.
 internal static class HelpLinks
 {
     private const string PopupId = "corruption_help";
@@ -28,6 +28,11 @@ internal static class HelpLinks
 
         ImGui.TextUnformatted("Need help or found a bug?");
         ImGui.Spacing();
+
+        if (ImGui.Button("Join the Discord"))
+            Dalamud.Utility.Util.OpenLink(SupportLinks.DiscordUrl);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Updates and help\ndiscord.gg/87eMbV4FU9");
 
         if (ImGui.Button("Report an issue on GitHub"))
             Dalamud.Utility.Util.OpenLink(IssuesUrl);

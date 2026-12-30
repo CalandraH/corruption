@@ -9,6 +9,12 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
+        new("0.4.4.0",
+        [
+            "Depth during Slappy links: the contact bar, strokes a minute and depth goals now work while a Slappy link is running, measured the way Slappy does, whatever the pose.",
+            "Climaxes outside a link: when Slappy doesn't offer its climax heart, Corruption presses its Cum button instead, which is Squirt for a pussy. Before, nothing showed.",
+            "Discord: the main window's footer, the ? help popup and this window now have a button to join the Discord server for updates and help.",
+        ]),
         new("0.4.3.0",
         [
             "Slappy links are scenes: a running Slappy link with another player now counts as a scene for you, with any emote and no ticked mod, and your partner doesn't need Corruption. Turn it off with \"Count Slappy links as scenes\" in Settings > Climax effects.",

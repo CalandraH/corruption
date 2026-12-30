@@ -74,6 +74,9 @@ public sealed class SlappyIpc
     /// Presses the player's climax heart, as a click would on Slappy's next frame. True only means it was queued.
     public bool PressClimax() => Call(() => heartPress.InvokeFunc(0), false);
 
+    /// Presses the heart's Cum button, which is Squirt for a pussy. True only means it was queued.
+    public bool PressCum() => Call(() => heartPress.InvokeFunc(1), false);
+
     /// Starts a link between the player and the Slappy pair at that object table index: the player's into theirs, or
     /// theirs into the player's with <paramref name="receive"/>. The partner is asked by their own Slappy permission;
     /// with <paramref name="ask"/> the player is asked too. Empty when it started or was asked for, otherwise why not.

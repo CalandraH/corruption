@@ -23,6 +23,10 @@ public static class SlappyRules
     /// Slappy's link spots that are holes.
     public const int SpotPussy = 0;
     public const int SpotAnus = 1;
+    public const int SpotOral = 2;
+
+    /// The opening a link is into, for reading contact: a hole, or the mouth. Null for hands and the rest.
+    public static string? OpeningOf(int spot) => spot == SpotOral ? ContactAim.Mouth : HoleOf(spot);
 
     /// The hole of a link's spot, or null for a spot that isn't one (oral, hands and the rest).
     public static string? HoleOf(int spot) => spot switch
@@ -109,6 +113,10 @@ public sealed partial class SceneEngine
     }
 
     /// The hole of the one link running from that player into this character. Null with none, or one into each hole.
+    /// The Slappy links with this player that go into an opening, for reading contact the way Slappy does.
+    public IReadOnlyList<(bool IntoOwn, string Opening)> LinkedOpenings(PeerRecord other)
+        => [.. slappyLinks.Where(l => l.Other.Key == other.Key && SlappyRules.OpeningOf(l.Spot) is not null).Select(l => (l.IntoMe, SlappyRules.OpeningOf(l.Spot)!))];
+
     private string? LinkedHole(PeerRecord giver)
     {
         var holes = slappyLinks.Where(l => l.IntoMe && l.Hole is not null && l.Other.Key == giver.Key).Select(l => l.Hole!).Distinct().ToList();

@@ -56,7 +56,7 @@ public sealed class SlappyBridge
         if (now < pressUntil && now >= nextPress) TryPress(now);
     }
 
-    /// Presses the climax heart for a climax Corruption fired. While Slappy doesn't offer it yet, such as in its wait
+    /// Presses the climax heart for a climax Corruption fired, or its Cum button when no heart is offered. While Slappy offers neither yet, such as in its wait
     /// after the last climax, this keeps trying for a few seconds and then gives up.
     public void PressClimax(DateTime now)
     {
@@ -68,9 +68,14 @@ public sealed class SlappyBridge
     private void TryPress(DateTime now)
     {
         nextPress = now + PressRetryEvery;
-        if ((client.HeartState() & SlappyRules.CanClimax) == 0 || !client.PressClimax()) return;
+        var state = client.HeartState();
+        // Slappy offers the climax heart only while something of its own is going, such as a link. Without that there is
+        // only its Cum button, Squirt for a pussy, which shows the same climax.
+        var climax = (state & SlappyRules.CanClimax) != 0;
+        if (!climax && (state & SlappyIpc.CanCum) == 0) return;
+        if (!(climax ? client.PressClimax() : client.PressCum())) return;
         pressUntil = DateTime.MinValue;
-        Plugin.Log.Debug("Slappy: pressed the climax heart.");
+        Plugin.Log.Debug(climax ? "Slappy: pressed the climax heart." : "Slappy: no climax heart offered, pressed Cum.");
     }
 
     /// The safeword: nothing more is pressed.
