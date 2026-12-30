@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.4.1.0</Version>
+    <Version>0.4.3.2</Version>
     <!-- Manifest fields -->
     <Author>Rayla Petal</Author>
     <Name>Corruption</Name>
     <Punchline>Earn corruption with someone nearby while your animations play.</Punchline>
-    <Description>Earn XP and arousal when you and a nearby player with the plugin both play animations from mods you each picked in Penumbra. Level through corruption tiers, climax into Cummy layers, bond with a regular partner, earn and wear titles, spend Sins in the shop, and opt into a full pregnancy system. Everything runs locally.
-Requires Penumbra, SimpleHeels and a sync service such as Lightless. Cummy, Glamourer, Moodles and Intiface Central are optional. 18+ content.</Description>
+    <Description>Earn XP and arousal when you and a nearby player with the plugin both play animations from mods you each picked in Penumbra. Level through corruption tiers, climax through Slappy &amp; Grabby or into Cummy layers, bond with a regular partner, earn and wear titles, spend Sins in the shop, and opt into a full pregnancy system. Everything runs locally.
+Requires Penumbra, SimpleHeels and a sync service such as Lightless. Slappy &amp; Grabby, Cummy, Glamourer, Moodles and Intiface Central are optional. 18+ content.</Description>
     <Tags>nsfw;penumbra;scene;progression</Tags>
     <IconUrl>https://raw.githubusercontent.com/RaylaPetal/corruption/main/Corruption/images/icon.png</IconUrl>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

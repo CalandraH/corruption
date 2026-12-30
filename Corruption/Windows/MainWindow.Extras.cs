@@ -203,6 +203,7 @@ public sealed partial class MainWindow
 
     private void DrawBridges(SceneEngine engine)
     {
+        DrawClimaxEffectSettings(engine);
         DrawCummySettings(engine);
         DrawPregnancySettings(engine);
         DrawTierVisuals(engine);
@@ -405,6 +406,77 @@ public sealed partial class MainWindow
     };
 
     private static readonly string[] AnatomyNames = ["Not set", "Penis", "Vagina", "Both"];
+
+    private static readonly string[] ClimaxEffectNames = ["Slappy & Grabby", "Cummy", "Both"];
+
+    /// What shows a climax, and what Corruption decides itself when that's Slappy alone.
+    private void DrawClimaxEffectSettings(SceneEngine engine)
+    {
+        Theme.CardBox("climaxEffects", () =>
+        {
+            Theme.Heading(FontAwesomeIcon.Heart, "Climax effects");
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted("Show climaxes with");
+            ImGui.SameLine();
+            var effect = (int)settings.ClimaxEffect;
+            if (Theme.Choice("climaxEffect", ClimaxEffectNames, ref effect))
+            {
+                settings.ClimaxEffect = (ClimaxEffect)effect;
+                settings.Save();
+            }
+            Theme.MutedWrapped("Slappy & Grabby plays your climax on your body when Corruption fires it, and shows a creampie where it is. Cummy layers you where a partner's climax lands. With Slappy alone, nothing is layered: no layer XP, Full Body or Cum Magnet. Both gives you each. Only climaxes from Corruption count, not ones you start in Slappy.");
+            ImGui.TextColored(slappy.IsAvailable ? Theme.Good : Theme.Warning, $"Slappy & Grabby: {slappy.Status}");
+            if (settings.ClimaxEffect != ClimaxEffect.Cummy && !slappy.IsAvailable)
+                ImGui.TextColored(Theme.Warning, settings.ClimaxEffect == ClimaxEffect.Slappy
+                    ? "Cummy is used instead until Slappy & Grabby is there."
+                    : "Only Cummy is used until Slappy & Grabby is there.");
+
+            ImGuiHelpers.ScaledDummy(2f);
+            var links = settings.StartSlappyLinks;
+            if (ImGui.Checkbox("Start Slappy links in scenes", ref links))
+            {
+                settings.StartSlappyLinks = links;
+                settings.Save();
+            }
+            Theme.MutedWrapped("While you're inside a scene partner, Corruption asks Slappy for a link at that hole, once per scene, and ends it with the scene or the safeword. They need to be a Slappy pair of yours, and Slappy asks them by its own permissions. A link also tells their Corruption which hole your climax was in.");
+            if (slappy.LastRefusal is { } refusal) ImGui.TextColored(Theme.Warning, $"Slappy's last answer: {refusal}");
+
+            ImGuiHelpers.ScaledDummy(2f);
+            ImGui.BeginDisabled(!slappy.IsAvailable);
+            var linkScenes = settings.CountSlappyLinks;
+            if (ImGui.Checkbox("Count Slappy links as scenes", ref linkScenes))
+            {
+                settings.CountSlappyLinks = linkScenes;
+                settings.Save();
+            }
+            ImGui.EndDisabled();
+            Theme.MutedWrapped(slappy.IsAvailable
+                ? "A running Slappy link with another player is a scene for you, with any emote and whether or not they have Corruption. When they come inside you and Slappy shows you filled, that's read as their climax; a second load isn't seen until you push out or clean up, and loads on your body aren't read. They earn nothing unless they run Corruption too."
+                : "This doesn't apply until Slappy & Grabby is there. A running Slappy link then counts as a scene, with any emote and whether or not your partner has Corruption.");
+
+            ImGuiHelpers.ScaledDummy(2f);
+            var judged = engine.SlappyOnly;
+            ImGui.TextUnformatted("Take creampies in");
+            ImGui.BeginDisabled(!judged);
+            var pussy = settings.TakePussyCreampies;
+            if (ImGui.Checkbox("Pussy##takePussy", ref pussy))
+            {
+                settings.TakePussyCreampies = pussy;
+                settings.Save();
+            }
+            ImGui.SameLine();
+            var ass = settings.TakeAssCreampies;
+            if (ImGui.Checkbox("Ass##takeAss", ref ass))
+            {
+                settings.TakeAssCreampies = ass;
+                settings.Save();
+            }
+            ImGui.EndDisabled();
+            Theme.MutedWrapped(judged
+                ? "With Slappy alone, Corruption decides whether a partner's climax was a creampie, and Cummy's own creampie blocks don't apply. Turn a hole off here to refuse it: no creampie XP, and no chance of conceiving from the pussy."
+                : "These don't apply right now: Cummy decides, by the creampie blocks you set in Cummy. They apply when Slappy is the only climax effect in use.");
+        });
+    }
 
     private void DrawCummySettings(SceneEngine engine)
     {

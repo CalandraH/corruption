@@ -9,6 +9,18 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
+        new("0.4.3.2",
+        [
+            "Slappy & Grabby: Corruption now works with it. When your climax fires, Corruption presses your Slappy heart, or its Cum button (Squirt for a pussy) when the heart isn't offered. While you're inside a scene partner, Corruption starts a Slappy link there, if they're a Slappy pair of yours and allow it.",
+            "Climax effects: a new setting chooses Slappy & Grabby, Cummy or both. It starts on Slappy, and uses Cummy as before while Slappy isn't installed. With Slappy alone nothing is layered, so there's no layer XP, Full Body or Cum Magnet layer, and the picker only offers inside. Choose Both or Cummy in Settings > Climax effects to keep them.",
+            "Creampies with Slappy alone: Corruption decides them itself, from a Slappy link or from your bodies, with the same XP, goals, cravings and chance of conceiving. The creampie blocks you set in Cummy don't apply then. To refuse a hole, turn it off under \"Take creampies in\" in Settings > Climax effects.",
+            "Slappy links are scenes: a running Slappy link with another player counts as a scene for you while your bodies are in reach, with any emote and no ticked mod, and your partner doesn't need Corruption. Turn it off with \"Count Slappy links as scenes\" in Settings > Climax effects.",
+            "Climaxes from Slappy: when a linked partner comes inside you and Slappy shows you filled, your Corruption counts their climax and the creampie, however they started it. A second load isn't seen until you push out or clean up, and loads on your body aren't read.",
+            "Depth during Slappy links: the contact bar, strokes a minute and depth goals work while a link is running, whatever the pose.",
+            "Pregnancy: a new setting, off by default, lets partners without Corruption get you pregnant. A partner with Corruption still needs \"can breed\" on.",
+            "Marked: while Slappy shows fluid on or in you, you get a flat +9% scene XP, or your Cummy layers' bonus when that's higher.",
+            "Discord: the main window's footer, the ? help popup and this window have a button to join the Discord server for updates and help.",
+        ]),
         new("0.4.1.0",
         [
             "Bonds: you can now be bonded with up to 3 players at once. Each bond levels with your time together, and its quirks only apply with that partner. Your current bond keeps its level. A partner on an older version only sees your first bond, so if they're not your first, their Corruption ends the bond: they need this version too.",

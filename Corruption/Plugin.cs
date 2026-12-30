@@ -42,6 +42,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly PenumbraIpc penumbra;
     private readonly SimpleHeelsIpc heels;
     private readonly CummyBridge cummy;
+    private readonly SlappyBridge slappy;
     private readonly BridgeHub bridges;
     private readonly PlateRenderer plateRenderer;
     private readonly SceneService scene;
@@ -76,19 +77,20 @@ public sealed class Plugin : IDalamudPlugin
         var detector = new ActDetector(penumbra, acts, emotes);
         heels = new SimpleHeelsIpc();
         cummy = new CummyBridge();
+        slappy = new SlappyBridge();
         bridges = new BridgeHub(settings, penumbra);
         var plates = new PlateLabels();
         plateRenderer = new PlateRenderer(settings, plates);
         popup = new RewardPopup(settings);
         windows.AddWindow(popup);
-        scene = new SceneService(settings, balance, penumbra, acts, detector, heels, cummy, plates, bridges, popup.Show, configDirectory);
+        scene = new SceneService(settings, balance, penumbra, acts, detector, heels, cummy, slappy, plates, bridges, popup.Show, configDirectory);
         popup.IsCleared = () => scene.ScreenCleared;
         scene.KeyPressed += OnKey;
         api = new CorruptionApi(scene);
 
-        mainWindow = new MainWindow(settings, balance, scene, acts, penumbra, heels, cummy, bridges, plateRenderer, detector, popup);
+        mainWindow = new MainWindow(settings, balance, scene, acts, penumbra, heels, cummy, slappy, bridges, plateRenderer, detector, popup);
         windows.AddWindow(mainWindow);
-        var welcome = new WelcomeWindow(settings, scene, balance, cummy, bridges, () => mainWindow.IsOpen = true);
+        var welcome = new WelcomeWindow(settings, scene, balance, cummy, slappy, bridges, () => mainWindow.IsOpen = true);
         windows.AddWindow(welcome);
         mainWindow.OpenWelcome = welcome.Show;
         changelog = new ChangelogWindow(settings);

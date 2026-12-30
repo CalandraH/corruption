@@ -29,6 +29,7 @@ public sealed class WelcomeWindow : Window
     private readonly SceneService scene;
     private readonly Balance balance;
     private readonly CummyBridge cummy;
+    private readonly SlappyBridge slappy;
     private readonly BridgeHub bridges;
     private readonly Action openMainWindow;
 
@@ -59,13 +60,14 @@ public sealed class WelcomeWindow : Window
 
     private static float Scale => ImGuiHelpers.GlobalScale;
 
-    public WelcomeWindow(Settings settings, SceneService scene, Balance balance, CummyBridge cummy, BridgeHub bridges, Action openMainWindow)
+    public WelcomeWindow(Settings settings, SceneService scene, Balance balance, CummyBridge cummy, SlappyBridge slappy, BridgeHub bridges, Action openMainWindow)
         : base("Welcome to Corruption###CorruptionWelcome", ImGuiWindowFlags.NoCollapse)
     {
         this.settings = settings;
         this.scene = scene;
         this.balance = balance;
         this.cummy = cummy;
+        this.slappy = slappy;
         this.bridges = bridges;
         this.openMainWindow = openMainWindow;
         Size = new Vector2(560, 560);
@@ -406,6 +408,8 @@ public sealed class WelcomeWindow : Window
             ImGui.Checkbox("Get layered when a partner climaxes", ref layered);
             Theme.MutedWrapped("Your own Cummy layers the part of you nearest your partner's genitals when their climax counts. No pairing is needed, and the parts you block in Cummy are skipped. Pregnancy needs this on. With Cummy's plugin API 5 you can also lick a partner clean after you climax.");
             ImGui.TextColored(cummy.CanLayerSelf ? Theme.Good : Theme.Warning, $"Cummy: {cummy.Status}");
+            Theme.MutedWrapped("Slappy & Grabby can show your climaxes instead, and is what Corruption uses when it's installed. Choose in Settings > Climax effects.");
+            ImGui.TextColored(slappy.IsAvailable ? Theme.Good : Theme.Warning, $"Slappy & Grabby: {slappy.Status}");
         });
         Theme.CardBox("safeword", () =>
         {

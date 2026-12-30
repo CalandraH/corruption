@@ -50,6 +50,8 @@ public sealed class ContactService
             && engine.Status.Partner is { } record && own.Read(me, now) && theirs.Read(partner, now))
         {
             var (contact, readable) = ContactAim.Between(own.Lookup, engine.Save.Anatomy, theirs.Lookup, engine.BodyOf(record)?.Anatomy ?? Anatomy.NotSet);
+            // A Slappy link says who is in whom, and Slappy bends the shaft there: measured its way, ahead of the bones' own test.
+            if (ContactAim.BetweenLinked(own.Lookup, theirs.Lookup, engine.LinkedOpenings(record)) is { } linked) (contact, readable) = (linked, true);
             tracker.Update(now, contact, readable);
         }
         // Not drawn right now: no contact, but the bodies may well be readable again in a moment.
