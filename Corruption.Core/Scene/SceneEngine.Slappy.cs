@@ -20,6 +20,28 @@ public static class SlappyRules
     /// One of the player's holes is filled.
     public const int Filled = 8;
 
+    /// Slappy's link spots that are holes.
+    public const int SpotPussy = 0;
+    public const int SpotAnus = 1;
+
+    /// The hole of a link's spot, or null for a spot that isn't one (oral, hands and the rest).
+    public static string? HoleOf(int spot) => spot switch
+    {
+        SpotPussy => CreampieAim.Pussy,
+        SpotAnus => CreampieAim.Ass,
+        _ => null,
+    };
+
+    /// The act a link scene counts as: one act, with its own fatigue, that is never a new animation.
+    public static readonly ActEntry LinkAct = new() { ModDirectory = "slappy-link", ModName = "Slappy & Grabby link" };
+
+    public static bool IsLinkAct(ActEntry act) => act.Key == LinkAct.Key;
+
+    /// Seconds a partner must have been linked inside with the character not filled before being filled counts as their
+    /// climax. Slappy answers nothing for the first second it's asked, so a fill already there when a link starts, or
+    /// when Slappy loads, would otherwise read as one.
+    public const int EmptySamplesBeforeClimax = 3;
+
     /// A creampie Slappy hasn't shown as filled within this long was never shown.
     public static readonly TimeSpan ShownWithin = TimeSpan.FromSeconds(60);
 }
@@ -54,8 +76,97 @@ public sealed class SlappyFill
     public void Clear() => holes.Clear();
 }
 
+/// One Slappy link between the local character and another player: who, which way, and Slappy's spot.
+public readonly record struct SlappyLink(PeerRecord Other, bool IntoMe, int Spot)
+{
+    /// The hole on the receiving side, or null for a spot that isn't one.
+    public string? Hole => SlappyRules.HoleOf(Spot);
+}
+
 public sealed partial class SceneEngine
 {
+    /// "Count Slappy links as scenes", from Settings.
+    public bool CountSlappyLinks { get; set; } = true;
+
+    /// The links from the last sample.
+    private IReadOnlyList<SlappyLink> slappyLinks = [];
+
+    /// Seconds in a row with someone linked inside this character and Slappy reporting them not filled.
+    private int emptyLinkedSamples;
+
+    /// The partner a link makes a scene with, or null. Whatever stops any scene stops this one too.
+    private PeerRecord? LinkScenePartner(SceneFailure failure)
+    {
+        if (!CountSlappyLinks || slappyHeart is null || slappyLinks.Count == 0) return null;
+        if (failure is SceneFailure.NeedsSetup or SceneFailure.Paused or SceneFailure.Hidden or SceneFailure.Lalafell) return null;
+        var links = slappyLinks.Where(l => !host.IsExcluded(l.Other)).ToList();
+        if (links.Count == 0) return null;
+        // Whoever is inside this character first, then whoever they're inside, then anyone linked at all.
+        var best = links.Where(l => l.IntoMe && l.Hole is not null).Cast<SlappyLink?>().FirstOrDefault()
+                   ?? links.Where(l => !l.IntoMe).Cast<SlappyLink?>().FirstOrDefault()
+                   ?? links[0];
+        return best.Other;
+    }
+
+    /// The hole of the one link running from that player into this character. Null with none, or one into each hole.
+    private string? LinkedHole(PeerRecord giver)
+    {
+        var holes = slappyLinks.Where(l => l.IntoMe && l.Hole is not null && l.Other.Key == giver.Key).Select(l => l.Hole!).Distinct().ToList();
+        return holes.Count == 1 ? holes[0] : null;
+    }
+
+    /// Slappy never says a climax happened, only that this character is filled. Turning from not filled to filled
+    /// while a partner is linked inside is their climax there, whether they fired it in Corruption, in Slappy, or
+    /// don't have Corruption at all. A second load while still filled changes nothing, so it isn't seen.
+    private void NoteSlappyClimax(DateTime now)
+    {
+        if (slappyHeart is not { } heart || !CountSlappyLinks)
+        {
+            emptyLinkedSamples = 0;
+            return;
+        }
+        var inside = slappyLinks.Where(l => l.IntoMe && l.Hole is not null && !host.IsExcluded(l.Other)).ToList();
+        if (inside.Count == 0)
+        {
+            emptyLinkedSamples = 0;
+            return;
+        }
+        if ((heart & SlappyRules.Filled) == 0)
+        {
+            emptyLinkedSamples++;
+            return;
+        }
+        var seenEmpty = emptyLinkedSamples >= SlappyRules.EmptySamplesBeforeClimax;
+        emptyLinkedSamples = 0;
+        if (!seenEmpty || WhoFilled(inside) is not var (giver, hole)) return;
+        CreditPartnerClimax(now, giver, hole);
+    }
+
+    /// One link inside: that player and hole. Several: whichever of them the bones read inside a hole they're linked
+    /// into, when that's exactly one. Otherwise nobody.
+    private (PeerRecord Giver, string Hole)? WhoFilled(IReadOnlyList<SlappyLink> inside)
+    {
+        var pairs = inside.Select(l => (Giver: l.Other, Hole: l.Hole!)).DistinctBy(p => (p.Giver.Key, p.Hole)).ToList();
+        if (pairs.Count == 1) return pairs[0];
+        var read = pairs.Select(p => p.Giver).DistinctBy(g => g.Key)
+            .Select(g => (Giver: g, Hole: host.InsideOf(g, BodyOf(g)?.Anatomy ?? Anatomy.NotSet, save.Anatomy)))
+            .Where(r => r.Hole is not null && pairs.Any(p => p.Giver.Key == r.Giver.Key && p.Hole == r.Hole))
+            .ToList();
+        return read.Count == 1 ? (read[0].Giver, read[0].Hole!) : null;
+    }
+
+    /// Lands a climax read from Slappy in its hole, through the judge in use. A giver without a tag is taken to have a
+    /// penis, since they filled this character; one with a tag follows the usual anatomy rules.
+    private void LandFromSlappy(DateTime now, PeerRecord peer, string hole)
+    {
+        if (!LayerOnPartnerClimax) return;
+        var anatomy = BodyOf(peer)?.Anatomy ?? Anatomy.NotSet;
+        if (!LandingSpots.CanTake(hole, anatomy, save.Anatomy)) return;
+        var parts = host.AimParts(peer, anatomy) is { Count: > 0 } aimed ? aimed : Shuffled();
+        if (CreampieFor(now, peer, hole, parts)) return;
+        LayerSelfFor(peer, parts);
+    }
+
     /// "Climax effects", from Settings.
     public ClimaxEffect ClimaxEffect { get; set; } = ClimaxEffect.Slappy;
 

@@ -261,7 +261,7 @@ public class SlappyTests
     {
         var r = Scene();
         r.BobBody = BodyTag.Empty with { Flags = Anatomies.Flags(Anatomy.Vagina) };
-        r.Host.LinkHole = CreampieAim.Pussy;
+        r.Links = [EngineRig.Into(r.Bob, CreampieAim.Pussy)];
         r.BobClimaxes();
         Assert.Equal(0, Creampies(r));
     }
@@ -370,7 +370,7 @@ public class SlappyTests
     public void ALinkDecidesTheHoleWithoutTheBones()
     {
         var r = Scene();
-        r.Host.LinkHole = CreampieAim.Ass;
+        r.Links = [EngineRig.Into(r.Bob, CreampieAim.Ass)];
         r.BobClimaxes();
         Assert.Contains($"{r.Bob.Name} came inside your ass.", r.Host.Notes);
     }
@@ -379,7 +379,7 @@ public class SlappyTests
     public void ALinkComesBeforeTheBones()
     {
         var r = Scene(CreampieAim.Pussy);
-        r.Host.LinkHole = CreampieAim.Ass;
+        r.Links = [EngineRig.Into(r.Bob, CreampieAim.Ass)];
         r.BobClimaxes();
         Assert.Equal([CreampieAim.Ass], r.Engine.SlappyFilledHoles);
     }
@@ -396,7 +396,7 @@ public class SlappyTests
     public void AChosenPartComesBeforeALink()
     {
         var r = Scene();
-        r.Host.LinkHole = CreampieAim.Pussy;
+        r.Links = [EngineRig.Into(r.Bob, CreampieAim.Pussy)];
         r.BobPicks = false;
         r.BobTag = r.BobTag with { ClimaxCount = r.BobTag.ClimaxCount + 1 };
         r.BobLanding = new LandingTag(BondHashes.Of(r.SelfKey!), r.BobTag.ClimaxCount, "mo");
@@ -408,7 +408,7 @@ public class SlappyTests
     public void WithBothCummyJudgesTheLinkedHole()
     {
         var r = Scene(effect: ClimaxEffect.Both, cummy: true);
-        r.Host.LinkHole = CreampieAim.Ass;
+        r.Links = [EngineRig.Into(r.Bob, CreampieAim.Ass)];
         r.BobClimaxes();
         Assert.Equal([(r.Bob.Key, CreampieAim.Ass)], r.Host.Creampies);
         Assert.Empty(r.Engine.SlappyFilledHoles);
@@ -418,7 +418,7 @@ public class SlappyTests
     public void ALinkIsntReadWhileSlappyIsntInUse()
     {
         var r = Scene(effect: ClimaxEffect.Cummy, cummy: true);
-        r.Host.LinkHole = CreampieAim.Ass;
+        r.Links = [EngineRig.Into(r.Bob, CreampieAim.Ass)];
         r.BobClimaxes();
         Assert.Empty(r.Host.Creampies);
     }

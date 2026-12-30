@@ -9,6 +9,12 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
+        new("0.4.3.0",
+        [
+            "Slappy links are scenes: a running Slappy link with another player now counts as a scene for you, with any emote and no ticked mod, and your partner doesn't need Corruption. Turn it off with \"Count Slappy links as scenes\" in Settings > Climax effects.",
+            "Climaxes from Slappy: when a linked partner comes inside you and Slappy shows you filled, your Corruption counts their climax and the creampie, however they started it. A second load isn't seen until you push out or clean up, and loads on your body aren't read.",
+            "Pregnancy: a new setting, off by default, lets partners without Corruption get you pregnant. A partner with Corruption still needs \"can breed\" on.",
+        ]),
         new("0.4.2.0",
         [
             "Slappy & Grabby: Corruption can now show your climaxes through it. When your climax fires, your Slappy heart is pressed, and while you're inside a scene partner Corruption starts a Slappy link there, if they're a Slappy pair of yours and allow it. Climaxes you start in Slappy itself don't count in Corruption.",

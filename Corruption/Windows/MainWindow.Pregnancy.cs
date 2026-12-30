@@ -292,6 +292,13 @@ public sealed partial class MainWindow
                 }
                 if (ImGui.IsItemDeactivatedAfterEdit()) scene.SaveProgress();
                 Theme.MutedWrapped($"×1 is normal: up to {CycleClock.PhaseOf(5).ConceptionChance:P0} on ovulation day. Only a partner's creampie in your pussy can make you pregnant, one roll each time (from a scene climax, or sent straight from Cummy's menu, at most once a minute each), so it needs \"Get layered when a partner climaxes\" on, and then: with Cummy, its plugin API 6 and \"Creampie: pussy\" not blocked in Cummy; with Slappy & Grabby as the only climax effect, \"Take creampies in: Pussy\" left on in Settings. A shot outside, even on your groin, or a creampie in your ass never can.");
+                var untagged = p.AllowUntaggedBreeders;
+                if (ImGui.Checkbox("Partners without Corruption can get me pregnant", ref untagged))
+                {
+                    p.AllowUntaggedBreeders = untagged;
+                    scene.SaveProgress();
+                }
+                Theme.MutedWrapped("Off: only a partner whose own Corruption says they can breed. On: a partner with no Corruption counts too, at your own chance, such as one who fills you through a Slappy link. They're kept as the father on your side only; nothing is sent to them.");
                 if (engine.SlappyOnly)
                     ImGui.TextColored(settings.TakePussyCreampies ? Theme.Good : Theme.Warning, settings.TakePussyCreampies
                         ? "Slappy & Grabby is your climax effect, so Corruption decides creampies itself. Cummy's blocks don't apply."

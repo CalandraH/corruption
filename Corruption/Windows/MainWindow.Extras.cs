@@ -442,6 +442,19 @@ public sealed partial class MainWindow
             if (slappy.LastRefusal is { } refusal) ImGui.TextColored(Theme.Warning, $"Slappy's last answer: {refusal}");
 
             ImGuiHelpers.ScaledDummy(2f);
+            ImGui.BeginDisabled(!slappy.IsAvailable);
+            var linkScenes = settings.CountSlappyLinks;
+            if (ImGui.Checkbox("Count Slappy links as scenes", ref linkScenes))
+            {
+                settings.CountSlappyLinks = linkScenes;
+                settings.Save();
+            }
+            ImGui.EndDisabled();
+            Theme.MutedWrapped(slappy.IsAvailable
+                ? "A running Slappy link with another player is a scene for you, with any emote and whether or not they have Corruption. When they come inside you and Slappy shows you filled, that's read as their climax; a second load isn't seen until you push out or clean up, and loads on your body aren't read. They earn nothing unless they run Corruption too."
+                : "This doesn't apply until Slappy & Grabby is there. A running Slappy link then counts as a scene, with any emote and whether or not your partner has Corruption.");
+
+            ImGuiHelpers.ScaledDummy(2f);
             var judged = engine.SlappyOnly;
             ImGui.TextUnformatted("Take creampies in");
             ImGui.BeginDisabled(!judged);

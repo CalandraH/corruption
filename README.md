@@ -63,6 +63,7 @@ Your animations don't need to match. Each of you just plays something from your 
 - **Slappy & Grabby** plays your climax on your body when Corruption fires it, and shows a creampie where it is. While you're inside a partner, Corruption starts a Slappy link there, which needs them to be a Slappy pair of yours and to allow it. Corruption decides creampies itself, and you can refuse either hole in Settings.
 - **Cummy** layers you where a partner's climax lands, and its own blocks decide what you take.
 - With Slappy alone nothing is layered, so the Cummy extras below need Cummy or both.
+- **A Slappy link is a scene too.** With a link running you earn with any emote, no ticked mod needed, and your partner doesn't need Corruption. When they come inside you and Slappy shows you filled, that counts as their climax; a second load isn't seen until you push out, and loads on your body aren't read. Turn it off in Settings.
 
 ### 💦 Cummy extras
 - Get layered where your partner climaxes, creampied when they finish inside, and lick each other clean.
@@ -70,6 +71,7 @@ Your animations don't need to match. Each of you just plays something from your 
 
 ### 🤰 Pregnancy (optional)
 - Off until you turn it on. Carriers get a cycle, and a creampie at the right time might take.
+- A partner needs "can breed" on in their own Corruption, unless you allow partners without Corruption in the pregnancy settings.
 - It stays secret until a Pregnancy Test or until you start showing, then comes cravings and a birth.
 
 ### 🌙 And more

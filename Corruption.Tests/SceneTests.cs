@@ -166,7 +166,10 @@ public class FakeHost : IEngineHost
     /// The hole your tip is inside on a partner, for Lick clean. Null means outside.
     public string? InsideOntoHole { get; set; }
 
-    public string? InsideOf(PeerRecord giver, Anatomy giverAnatomy, Anatomy own) => InsideHole;
+    /// The same, for one giver by key, when a test has several. Falls back to InsideHole.
+    public Dictionary<string, string?> InsideHoles { get; } = [];
+
+    public string? InsideOf(PeerRecord giver, Anatomy giverAnatomy, Anatomy own) => InsideHoles.TryGetValue(giver.Key, out var hole) ? hole : InsideHole;
 
     public string? InsideOnto(PeerRecord partner, Anatomy own, Anatomy theirs) => InsideOntoHole;
 
@@ -202,11 +205,6 @@ public class FakeHost : IEngineHost
     }
 
     public void Notify(string text) => Notes.Add(text);
-
-    /// The hole of the Slappy link from a partner into you. Null means no link.
-    public string? LinkHole { get; set; }
-
-    public string? SlappyLinkHole(PeerRecord giver) => LinkHole;
 
     /// How often the Slappy heart was pressed.
     public int HeartPresses { get; private set; }
@@ -292,6 +290,12 @@ public sealed class EngineRig
     public ContactState Contact = ContactState.None;
     /// Slappy's heart bits; null as with Slappy not available.
     public int? SlappyHeart;
+    /// The Slappy links you're in.
+    public List<SlappyLink> Links = [];
+
+    /// A link from that player into your hole.
+    public static SlappyLink Into(PeerRecord from, string hole = CreampieAim.Pussy)
+        => new(from, true, hole == CreampieAim.Pussy ? SlappyRules.SpotPussy : SlappyRules.SpotAnus);
 
     /// Contact with Bob at this pace and depth.
     public static ContactState In(string opening = "pussy", double strokes = 40, double depth = 0.5) => new(new Contact(false, opening, depth), strokes, 0, true);
@@ -313,7 +317,7 @@ public sealed class EngineRig
             // Move a little, as a player would.
             var position = new Vector3((Now - T0).Minutes % 2, 0, 0);
             Engine.Sample(Now, new SceneSample(Playing ? Act : null, Playing ? Act.Pose : null, position,
-                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding, BobBonds)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact, SlappyHeart));
+                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding, BobBonds)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact, SlappyHeart, Links));
             Now = Now.AddSeconds(1);
         }
     }

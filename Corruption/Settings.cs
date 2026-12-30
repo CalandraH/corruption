@@ -67,6 +67,9 @@ public sealed class Settings : IPluginConfiguration
     /// In a scene, ask Slappy for a link from you into the partner you're inside. Slappy asks them by its own rules.
     public bool StartSlappyLinks { get; set; } = true;
 
+    /// A running Slappy link with another player counts as a scene, with any emote and whether or not they have Corruption.
+    public bool CountSlappyLinks { get; set; } = true;
+
     /// With Slappy as the only climax effect, Corruption judges creampies itself: whether each hole takes them.
     public bool TakePussyCreampies { get; set; } = true;
     public bool TakeAssCreampies { get; set; } = true;

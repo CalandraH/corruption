@@ -83,15 +83,10 @@ public sealed class SlappyBridge
         _ => null,
     };
 
-    /// The hole of the one link from that actor into the local player's pussy or ass. Null with none, or one into each.
-    public string? LinkHole(int giver, int me)
-    {
-        if (!IsAvailable) return null;
-        var spots = client.Links()
-            .Where(l => l.Giver == giver && l.Receiver == me && l.Spot is SlappyIpc.SpotPussy or SlappyIpc.SpotAnus)
-            .Select(l => l.Spot).Distinct().ToList();
-        return spots.Count != 1 ? null : spots[0] == SlappyIpc.SpotPussy ? CreampieAim.Pussy : CreampieAim.Ass;
-    }
+    /// Every link the local player is in, by object table index: started by them, by their pair, or by a plugin.
+    /// Empty while Slappy isn't available.
+    public System.Collections.Generic.List<(int Giver, int Receiver, int Spot, bool Mine)> Links()
+        => IsAvailable ? client.Links() : [];
 
     /// Asks for a link from the local player into that hole of a partner. Empty when it started or the partner was
     /// asked, null when that link was already going, otherwise why not.

@@ -142,7 +142,7 @@ public sealed class SceneService : IDisposable, IEngineHost
         {
             contact.Update(now, current);
             // The heart is only asked while a scene, or a creampie still counted from one, depends on it.
-            slappy.Update(now, current.Status.State != SceneState.Idle || current.SlappyFilledHoles.Count > 0);
+            slappy.Update(now, current.Status.State != SceneState.Idle || current.SlappyFilledHoles.Count > 0 || slappyLinked);
             bridges.UpdateToys(now, current, contact.State);
         }
         if (now < nextSample) return;
@@ -165,12 +165,15 @@ public sealed class SceneService : IDisposable, IEngineHost
             engine.ChooseLanding = settings.ChooseClimaxLanding && PickerCanShow;
             engine.ClimaxEffect = settings.ClimaxEffect;
             engine.StartSlappyLinks = settings.StartSlappyLinks;
+            engine.CountSlappyLinks = settings.CountSlappyLinks;
+            var links = SlappyLinks(me);
+            slappyLinked = links.Count > 0;
             engine.TakePussyCreampies = settings.TakePussyCreampies;
             engine.TakeAssCreampies = settings.TakeAssCreampies;
             engine.Sample(now, new SceneSample(act, pose, me.Position, Nearby, CountWatchers(me, engine.Status.Partner),
                 cummy.LayerCount, self, detector.Excluded,
                 cummy.HasV5 ? cummy.Stages : null, cummy.HasV5 ? cummy.Blocked : null, cummy.HasV5 ? cummy.PartSizes : null,
-                cummy.HasV6 ? cummy.Creampies : null, PoseReader.ExclusionOf(me), contact.State, slappy.Heart));
+                cummy.HasV6 ? cummy.Creampies : null, PoseReader.ExclusionOf(me), contact.State, slappy.Heart, links));
             contact.PartnerId = engine.IsVerified && engine.Status.Partner is { } partner
                 ? labelled.FirstOrDefault(l => l.Player.Player.Key == partner.Key).EntityId : 0;
             UpdatePlates(engine, me, labelled);
@@ -438,8 +441,25 @@ public sealed class SceneService : IDisposable, IEngineHost
 
     // ── Slappy & Grabby ─────────────────────────────────────────────────────
 
-    public string? SlappyLinkHole(PeerRecord giver)
-        => Plugin.ObjectTable.LocalPlayer is { } me && Find(giver, me) is { } them ? slappy.LinkHole(them.ObjectIndex, me.ObjectIndex) : null;
+    /// There was a Slappy link at the last sample, so the heart is worth asking even before a scene is verified.
+    private bool slappyLinked;
+
+    /// The Slappy links between the local player and other drawn players, with names for the engine. A link with
+    /// themselves, or with an actor that isn't a player, is left out.
+    private List<SlappyLink> SlappyLinks(IPlayerCharacter me)
+    {
+        var links = new List<SlappyLink>();
+        foreach (var (giver, receiver, spot, _) in slappy.Links())
+        {
+            var intoMe = receiver == me.ObjectIndex;
+            if (!intoMe && giver != me.ObjectIndex) continue;
+            var other = intoMe ? giver : receiver;
+            if (other == me.ObjectIndex || other < 0 || other >= Plugin.ObjectTable.Length) continue;
+            if (Plugin.ObjectTable[other] is not IPlayerCharacter pc) continue;
+            links.Add(new SlappyLink(new PeerRecord { Name = pc.Name.TextValue, World = pc.HomeWorld.Value.Name.ExtractText() }, intoMe, spot));
+        }
+        return links;
+    }
 
     public void SlappyClimax() => slappy.PressClimax(DateTime.UtcNow);
 
