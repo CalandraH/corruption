@@ -128,8 +128,9 @@ public static class Progression
     public static double BondFactor(int bondLevel, Balance b)
         => bondLevel <= 0 ? 1 : bondLevel >= BondLevels.DevotedLevel ? b.DevotedBondFactor : b.BondedFactor;
 
-    public static double MarkedFactor(int layersWorn, Balance b, double? cap = null, double? perLayer = null)
-        => Math.Min(cap ?? b.MarkedFactorCap, 1 + (perLayer ?? b.XpPerLayerWorn) * Math.Max(0, layersWorn));
+    /// <paramref name="minStages"/>: the least stages counted, for the flat step Slappy gives.
+    public static double MarkedFactor(int layersWorn, Balance b, double? cap = null, double? perLayer = null, int minStages = 0)
+        => Math.Min(cap ?? b.MarkedFactorCap, 1 + (perLayer ?? b.XpPerLayerWorn) * Math.Max(Math.Max(0, minStages), layersWorn));
 
     /// Face stages count this much by default; a title can raise it.
     public const double FaceWeight = 2;
@@ -140,13 +141,14 @@ public static class Progression
     /// From Cummy version 5: each stage counts, face stages more, and a full coat more again, up to the same cap. From
     /// version 6, each dripping hole adds a few stages more, after the full coat.
     public static double WeightedMarkedFactor(IReadOnlyDictionary<string, int> stages, IReadOnlyCollection<string> blocked, Balance b,
-        Modifiers? mods = null, int drippingHoles = 0)
+        Modifiers? mods = null, int drippingHoles = 0, int minStages = 0)
     {
         mods ??= Modifiers.None;
         var face = mods.FaceWeight ?? FaceWeight;
         var weighted = stages.Sum(s => Math.Max(0, s.Value) * (s.Key == "mo" ? face : 1));
         if (IsFullCoat(stages, blocked)) weighted *= FullCoat;
         weighted += Math.Max(0, drippingHoles) * (mods.HoleStages ?? CreampieRules.HoleStages);
+        weighted = Math.Max(weighted, minStages);
         return Math.Min(mods.MarkedCap ?? b.MarkedFactorCap, 1 + (mods.MarkedPerLayer ?? b.XpPerLayerWorn) * weighted);
     }
 

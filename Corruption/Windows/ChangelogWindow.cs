@@ -58,5 +58,8 @@ public sealed class ChangelogWindow : Window
         ImGui.EndChild();
 
         if (Theme.PrimaryButton(FontAwesomeIcon.Check, "Got it")) IsOpen = false;
+        ImGui.SameLine();
+        if (ImGui.Button("Join the Discord")) Dalamud.Utility.Util.OpenLink(SupportLinks.DiscordUrl);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Updates and help\ndiscord.gg/87eMbV4FU9");
     }
 }

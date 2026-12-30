@@ -19,7 +19,7 @@ No server, no accounts, no pairing codes. Everything stays on your own PC.
 
 **You'll also need:** Penumbra, SimpleHeels, and a sync service such as Lightless. Your partner needs Corruption too, and you need to be synced with each other.
 
-**Nice to have:** [Cummy](https://github.com/RaylaPetal/cummy) (add `https://raw.githubusercontent.com/RaylaPetal/cummy/main/repo.json`), Glamourer, Moodles and Intiface Central.
+**Nice to have:** [Slappy & Grabby](https://github.com/CandyAppleUwU/SlappyGrabby) (add `https://raw.githubusercontent.com/CandyAppleUwU/SlappyGrabby/main/repo.json`) or [Cummy](https://github.com/RaylaPetal/cummy) (add `https://raw.githubusercontent.com/RaylaPetal/cummy/main/repo.json`) to show your climaxes, plus Glamourer, Moodles and Intiface Central.
 
 ## Getting started
 
@@ -58,12 +58,20 @@ Your animations don't need to match. Each of you just plays something from your 
 - Earn **Sins** from check-ins, scenes and goals, and spend them on boosts, charms, titles and more.
 - Daily and weekly **goals**, plus achievements to hunt, some hidden.
 
+### 💗 Climax effects
+- Choose what shows a climax in Settings: Slappy & Grabby, Cummy, or both. Slappy is used when it's installed, otherwise Cummy.
+- **Slappy & Grabby** plays your climax on your body when Corruption fires it (a squirt for a pussy), and shows a creampie where it is. While you're inside a partner, Corruption starts a Slappy link there, which needs them to be a Slappy pair of yours and to allow it. Corruption decides creampies itself, and you can refuse either hole in Settings.
+- **Cummy** layers you where a partner's climax lands, and its own blocks decide what you take.
+- With Slappy alone nothing is layered, so the Cummy extras below need Cummy or both.
+- **A Slappy link is a scene too.** With a link running and your bodies in reach you earn with any emote, no ticked mod needed, and your partner doesn't need Corruption. When they come inside you and Slappy shows you filled, that counts as their climax; a second load isn't seen until you push out, and loads on your body aren't read. The depth bar works during a link too. Turn it off in Settings.
+
 ### 💦 Cummy extras
 - Get layered where your partner climaxes, creampied when they finish inside, and lick each other clean.
 - Wearing layers earns bonus XP.
 
 ### 🤰 Pregnancy (optional)
 - Off until you turn it on. Carriers get a cycle, and a creampie at the right time might take.
+- A partner needs "can breed" on in their own Corruption, unless you allow partners without Corruption in the pregnancy settings.
 - It stays secret until a Pregnancy Test or until you start showing, then comes cravings and a birth.
 
 ### 🌙 And more
@@ -102,9 +110,9 @@ Your animations don't need to match. Each of you just plays something from your 
 
 ## Help and support
 
-Found a bug or need a hand? [Open an issue](https://github.com/RaylaPetal/corruption/issues) or message `raylapetal` on Discord. The **?** button in the main window has both.
+Found a bug or need a hand? **[Join the Discord](https://discord.gg/87eMbV4FU9)** for updates and help, [open an issue](https://github.com/RaylaPetal/corruption/issues), or message `raylapetal` on Discord. The **?** button in the main window has all three.
 
-Enjoying Corruption? You can support it on [Ko-fi](https://ko-fi.com/raylapetal) or [Patreon](https://www.patreon.com/cw/RaylaPetal). 💜
+Enjoying Corruption? You can support it on [Ko-fi](https://ko-fi.com/raylapetal) or [Patreon](https://www.patreon.com/cw/RaylaPetal), and the main window's footer has the same buttons. 💜
 
 ---
 

@@ -23,6 +23,9 @@ public sealed class Balance
     public double MinimumRefractorySeconds { get; set; } = 15;
     public double XpPerLayerWorn { get; set; } = 0.03;
     public double MarkedFactorCap { get; set; } = 1.3;
+
+    /// The least layer stages the marked factor counts while Slappy & Grabby reports fluid on or in the character.
+    public int SlappyMarkedStages { get; set; } = 3;
     public double XpPerStar { get; set; } = 0.05;
     public int StarsWithBonus { get; set; } = 10;
 
