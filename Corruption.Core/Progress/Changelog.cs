@@ -9,6 +9,13 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
+        new("0.4.3.3",
+        [
+            "Corruption now needs Slappy & Grabby, and no longer uses Cummy. Slappy shows your climaxes and creampies, and Corruption decides whether a partner's climax was inside you. Without Slappy, scenes still earn but no creampie is counted, so nobody can get pregnant. To install it, add https://raw.githubusercontent.com/CandyAppleUwU/SlappyGrabby/main/repo.json in /xlsettings > Experimental > Custom Plugin Repositories.",
+            "Gone with Cummy: layers on your body, Full Body, licking a partner clean, picking a spot outside for your climax, the Cum Magnet item, and creampies sent from Cummy's menu. Being painted still counts: when Slappy shows fluid appear on you in a scene with a partner, that's one for Painted and Cum Dump and for a craving, though a second load while you're still marked isn't seen until you clean up. Cleanup Crew, Drenched, Head to Toe and Glazed can't be earned any more, since Slappy doesn't say where the fluid is; if you have them you keep them. The Mouthful and Both Ways titles have new bonuses.",
+            "Growing belly: once a pregnancy is confirmed, your belly now grows a little every day until the birth, with nothing to set up. It looks best on a body with a belly bone, such as Eve, Rue or YAS; other bodies get a wider waist. Corruption draws it itself, so for now only you see it. Turn it off or change its size in Settings > Pregnancy.",
+            "New setting, off by default: \"Anal creampies can get me pregnant\" in Settings > Pregnancy.",
+        ]),
         new("0.4.3.2",
         [
             "Slappy & Grabby: Corruption now works with it. When your climax fires, Corruption presses your Slappy heart, or its Cum button (Squirt for a pussy) when the heart isn't offered. While you're inside a scene partner, Corruption starts a Slappy link there, if they're a Slappy pair of yours and allow it.",

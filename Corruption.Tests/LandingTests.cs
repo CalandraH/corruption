@@ -58,13 +58,6 @@ public class LandingSpotTests
     public void NotSetGoesInsideWithPenisBones(bool bones, bool inside)
         => Assert.Equal(inside, LandingSpots.Offered(Anatomy.NotSet, bones, Body(Anatomy.Vagina)).Any(LandingSpots.IsHole));
 
-    [Fact]
-    public void AloneIsEveryPartButFullBody()
-    {
-        var spots = LandingSpots.Offered(Anatomy.Penis, true, null);
-        Assert.Equal(CummyParts.All, spots);
-        Assert.DoesNotContain(CummyParts.FullBody, spots);
-    }
 }
 
 public class ClimaxPickerTests
@@ -75,7 +68,7 @@ public class ClimaxPickerTests
     private static ClimaxPicker Opened()
     {
         var picker = new ClimaxPicker();
-        picker.Start(T0, new LandingPick(Bob, 3, ["pussy", .. CummyParts.All], T0 + ClimaxPicker.OpenFor));
+        picker.Start(T0, new LandingPick(Bob, 3, ["pussy", "ass"], T0 + ClimaxPicker.OpenFor));
         return picker;
     }
 
@@ -84,9 +77,9 @@ public class ClimaxPickerTests
     {
         var picker = Opened();
         Assert.Equal(new LandingTag(BondHashes.Of(Bob.Key), 3, "?"), picker.Tag(T0));
-        Assert.NotNull(picker.Choose(T0.AddSeconds(4), "mo"));
+        Assert.NotNull(picker.Choose(T0.AddSeconds(4), "ass"));
         Assert.Null(picker.Open);
-        Assert.Equal("mo", picker.Tag(T0.AddSeconds(33))!.Value.Spot);
+        Assert.Equal("ass", picker.Tag(T0.AddSeconds(33))!.Value.Spot);
         Assert.Null(picker.Tag(T0.AddSeconds(34)));
     }
 
@@ -94,7 +87,7 @@ public class ClimaxPickerTests
     public void OnlyWhatWasOffered()
     {
         var picker = new ClimaxPicker();
-        picker.Start(T0, new LandingPick(Bob, 3, CummyParts.All, T0 + ClimaxPicker.OpenFor));
+        picker.Start(T0, new LandingPick(Bob, 3, ["ass"], T0 + ClimaxPicker.OpenFor));
         Assert.Null(picker.Choose(T0, "pussy"));
         Assert.NotNull(picker.Open);
     }
@@ -122,9 +115,9 @@ public class ClimaxPickerTests
     public void AloneHasNoTag()
     {
         var picker = new ClimaxPicker();
-        picker.Start(T0, new LandingPick(null, 3, CummyParts.All, T0 + ClimaxPicker.OpenFor));
+        picker.Start(T0, new LandingPick(null, 3, ["ass"], T0 + ClimaxPicker.OpenFor));
         Assert.Null(picker.Tag(T0));
-        Assert.NotNull(picker.Choose(T0, "ch"));
+        Assert.NotNull(picker.Choose(T0, "ass"));
         Assert.Null(picker.Tag(T0));
     }
 }
@@ -133,7 +126,7 @@ public class LandingWaitTests
 {
     private static readonly DateTime T0 = EngineRig.T0;
     private static readonly PeerRecord Bob = new() { Name = "Bob B", World = "W" };
-    private static readonly Landing Fallback = new(null, ["ch", "st"], false);
+    private static readonly Landing Fallback = new(null);
 
     private static LandingTag Tag(int count, string spot) => new("0123abcd", count, spot);
 
@@ -219,10 +212,6 @@ public class LandingEngineTests
         r.Save.Goals.Achievements.UnionWith(GoalCatalog.Achievements.Select(a => a.Id));
         r.Save.SeenActs.Add(r.Act.Key);
         r.Save.SeenPartners.Add(r.Bob.Key);
-        r.Stages = [];
-        r.Blocked = [];
-        r.Creampies = [];
-        r.Host.Aim = ["gr", "st", "ch", "bt"];
         r.Run(11);
         return r;
     }
@@ -235,27 +224,9 @@ public class LandingEngineTests
         r.BobTag = r.BobTag with { ClimaxCount = r.BobTag.ClimaxCount + 1 };
         r.BobLanding = new LandingTag(hash ?? Me(r), r.BobTag.ClimaxCount, LandingTag.Choosing);
         r.Run(2);
-        Assert.Empty(r.Host.Layers);
-        Assert.Empty(r.Host.Creampies);
+        Assert.Empty(r.Engine.DrippingHoles);
         r.BobLanding = r.BobLanding.Value with { Spot = spot };
         r.Run(1);
-    }
-
-    [Fact]
-    public void AChosenPartLandsThere()
-    {
-        var r = Rig();
-        Picks(r, "mo");
-        Assert.Equal([(r.Bob.Key, "mo")], r.Host.Layers);
-    }
-
-    [Fact]
-    public void ABlockedChoiceMovesOnByTheAim()
-    {
-        var r = Rig();
-        r.Blocked = ["ch"];
-        Picks(r, "ch");
-        Assert.Equal([(r.Bob.Key, "gr")], r.Host.Layers);
     }
 
     [Fact]
@@ -263,27 +234,26 @@ public class LandingEngineTests
     {
         var r = Rig();
         Picks(r, CreampieAim.Pussy);
-        Assert.Equal([(r.Bob.Key, CreampieAim.Pussy)], r.Host.Creampies);
-        Assert.Empty(r.Host.Layers);
+        Assert.Equal([CreampieAim.Pussy], r.Engine.DrippingHoles);
     }
 
     [Fact]
-    public void ABlockedHoleLandsOutside()
+    public void ARefusedHoleLandsNothing()
     {
         var r = Rig();
-        r.Host.CreampieOutcome = "blocked";
+        r.Engine.TakeAssCreampies = false;
         Picks(r, CreampieAim.Ass);
-        Assert.Equal([(r.Bob.Key, "gr")], r.Host.Layers);
+        Assert.Empty(r.Engine.DrippingHoles);
     }
 
+    /// A partner on a version from before Slappy was required can still pick a place outside.
     [Fact]
-    public void TheFaceWhileTheBonesSayInside()
+    public void AnOutsidePickWhileTheBonesSayInsideIsNoCreampie()
     {
         var r = Rig();
         r.Host.InsideHole = CreampieAim.Pussy;
         Picks(r, "mo");
-        Assert.Empty(r.Host.Creampies);
-        Assert.Equal([(r.Bob.Key, "mo")], r.Host.Layers);
+        Assert.Empty(r.Engine.DrippingHoles);
     }
 
     [Fact]
@@ -292,81 +262,44 @@ public class LandingEngineTests
         var r = Rig();
         r.Save.Anatomy = Anatomy.Penis;
         Picks(r, CreampieAim.Pussy);
-        Assert.Empty(r.Host.Creampies);
-        Assert.Equal([(r.Bob.Key, "gr")], r.Host.Layers);
+        Assert.Empty(r.Engine.DrippingHoles);
     }
 
     [Fact]
-    public void CumMagnetAddsTheAimsFirstPart()
+    public void AnOlderClientLandsByTheBonesAfterFiveSeconds()
     {
         var r = Rig();
-        r.Save.Wallet.Sins = 500;
-        Assert.Null(r.Engine.BuyItem(ItemIds.CumMagnet));
-        Assert.Null(r.Engine.UseItem(ItemIds.CumMagnet, r.Now));
-        Picks(r, "mo");
-        Assert.Equal(["mo", "gr"], r.Host.Layers.Select(l => l.Part));
-    }
-
-    [Fact]
-    public void FullBodyStillComes()
-    {
-        var r = Rig();
-        r.Others =
-        [
-            new VisiblePlayer(new PeerRecord { Name = "Carol C", World = "W" }, 2, new PoseKey(52, 0), new PresenceTag(new PoseKey(52, 0), 1, 0, 0, false), Body: BodyTag.Empty),
-            new VisiblePlayer(new PeerRecord { Name = "Dan D", World = "W" }, 2, new PoseKey(53, 0), new PresenceTag(new PoseKey(53, 0), 1, 0, 0, false), Body: BodyTag.Empty),
-        ];
-        r.Run(1);
-        for (var i = 0; i < 2; i++)
-        {
-            r.Others[i] = r.Others[i] with { Tag = r.Others[i].Tag with { ClimaxCount = 1 } };
-            r.Run(1);
-        }
-        Picks(r, "mo");
-        Assert.Equal([(r.Bob.Key, CummyParts.FullBody)], r.Host.Layers);
-    }
-
-    [Fact]
-    public void LayeringTurnedOffLandsNothing()
-    {
-        var r = Rig();
-        r.Engine.LayerOnPartnerClimax = false;
-        Picks(r, "mo");
-        Assert.Empty(r.Host.Layers);
-    }
-
-    [Fact]
-    public void AnOlderClientLandsByTheAimAfterFiveSeconds()
-    {
-        var r = Rig();
+        r.Host.InsideHole = CreampieAim.Pussy;
         r.BobClimaxes();
         r.Run(4);
-        Assert.Empty(r.Host.Layers);
+        Assert.Empty(r.Engine.DrippingHoles);
         r.Run(1);
-        Assert.Equal([(r.Bob.Key, "gr")], r.Host.Layers);
+        Assert.Equal([CreampieAim.Pussy], r.Engine.DrippingHoles);
     }
 
     [Fact]
     public void AChoiceForSomeoneElseIsNotOurs()
     {
         var r = Rig();
+        r.Host.InsideHole = CreampieAim.Pussy;
         r.BobTag = r.BobTag with { ClimaxCount = r.BobTag.ClimaxCount + 1 };
-        r.BobLanding = new LandingTag("ffffffff", r.BobTag.ClimaxCount, "mo");
+        r.BobLanding = new LandingTag("ffffffff", r.BobTag.ClimaxCount, CreampieAim.Ass);
         r.Run(6);
-        Assert.Equal([(r.Bob.Key, "gr")], r.Host.Layers);
+        Assert.Equal([CreampieAim.Pussy], r.Engine.DrippingHoles);
     }
 
     [Fact]
     public void TheFallbackIsMeasuredAtTheClimax()
     {
         var r = Rig();
+        r.Host.InsideHole = CreampieAim.Pussy;
         r.BobTag = r.BobTag with { ClimaxCount = r.BobTag.ClimaxCount + 1 };
         r.BobLanding = new LandingTag(Me(r), r.BobTag.ClimaxCount, LandingTag.Choosing);
         r.Run(1);
-        r.Host.Aim = ["fl"];
+        r.Host.InsideHole = null;
         r.BobLanding = r.BobLanding.Value with { Spot = LandingTag.ByItself };
         r.Run(1);
-        Assert.Equal([(r.Bob.Key, "gr")], r.Host.Layers);
+        Assert.Equal([CreampieAim.Pussy], r.Engine.DrippingHoles);
     }
 
     [Fact]
@@ -377,9 +310,9 @@ public class LandingEngineTests
         r.BobLanding = new LandingTag(Me(r), r.BobTag.ClimaxCount, LandingTag.Choosing);
         r.Run(1);
         r.Engine.Pause();
-        r.BobLanding = r.BobLanding.Value with { Spot = "mo" };
+        r.BobLanding = r.BobLanding.Value with { Spot = CreampieAim.Pussy };
         r.Run(30);
-        Assert.Empty(r.Host.Layers);
+        Assert.Empty(r.Engine.DrippingHoles);
     }
 }
 
@@ -388,12 +321,12 @@ public class PickerEngineTests
 {
     private static LandingTag? Sent(EngineRig r) => r.Host.LandingTags.Count == 0 ? null : LandingTag.Parse(r.Host.LandingTags[^1]);
 
-    private static EngineRig Climaxed(bool choose = true, bool alone = false)
+    /// This character, with a penis, climaxes in a scene with Bob, who has a vagina.
+    private static EngineRig Climaxed(bool choose = true)
     {
-        var r = new EngineRig(balance: new Balance().WithoutMoon()) { BobVisible = !alone };
-        r.Act.Solo = alone;
+        var r = new EngineRig(balance: new Balance().WithoutMoon()) { BobBody = BodyTag.Empty with { Flags = Anatomies.Flags(Anatomy.Vagina) } };
+        r.Save.Anatomy = Anatomy.Penis;
         r.Engine.ChooseLanding = choose;
-        r.Host.SelfAim = ["hr", "st"];
         r.Run(2);
         r.Save.Arousal = 99.9;
         r.Run(10);
@@ -405,7 +338,7 @@ public class PickerEngineTests
     public void ThePickerOpensAndTheTagSaysAChoiceIsComing()
     {
         var r = Climaxed();
-        Assert.NotNull(r.Engine.Picker);
+        Assert.Equal([CreampieAim.Pussy, CreampieAim.Ass], r.Engine.Picker!.Spots);
         Assert.Equal(new LandingTag(BondHashes.Of(r.Bob.Key), 1, LandingTag.Choosing), Sent(r));
     }
 
@@ -413,13 +346,21 @@ public class PickerEngineTests
     public void APickGoesOutThenTheTagGoes()
     {
         var r = Climaxed();
-        Assert.Null(r.Engine.PickLanding(r.Now, "mo"));
+        Assert.Null(r.Engine.PickLanding(r.Now, CreampieAim.Ass));
         Assert.Null(r.Engine.Picker);
         r.Run(1);
-        Assert.Equal("mo", Sent(r)!.Value.Spot);
+        Assert.Equal(CreampieAim.Ass, Sent(r)!.Value.Spot);
         r.Run(31);
         Assert.Null(r.Host.LandingTags[^1]);
         Assert.Equal(3, r.Host.LandingTags.Count);
+    }
+
+    [Fact]
+    public void APlaceOutsideIsntOffered()
+    {
+        var r = Climaxed();
+        Assert.NotNull(r.Engine.PickLanding(r.Now, "mo"));
+        Assert.NotNull(r.Engine.Picker);
     }
 
     [Fact]
@@ -447,50 +388,5 @@ public class PickerEngineTests
         r.Run(1);
         Assert.Null(r.Engine.Picker);
         Assert.Null(r.Host.LandingTags[^1]);
-    }
-
-    [Fact]
-    public void APenisIsOfferedInside()
-    {
-        var r = new EngineRig { BobBody = BodyTag.Empty with { Flags = Anatomies.Flags(Anatomy.Vagina) } };
-        r.Save.Anatomy = Anatomy.Penis;
-        r.Engine.ChooseLanding = true;
-        r.Run(2);
-        r.Save.Arousal = 99.9;
-        r.Run(10);
-        Assert.Contains(CreampieAim.Pussy, r.Engine.Picker!.Spots);
-    }
-
-    [Fact]
-    public void AloneAPickLandsOnYou()
-    {
-        var r = Climaxed(alone: true);
-        Assert.Empty(r.Host.Layers);
-        Assert.Null(r.Host.LandingTags.LastOrDefault());
-        Assert.DoesNotContain(r.Engine.Picker!.Spots, LandingSpots.IsHole);
-        Assert.Null(r.Engine.PickLanding(r.Now, "ch"));
-        Assert.Equal([("Alice A@W", "ch")], r.Host.Layers);
-    }
-
-    [Fact]
-    public void AloneNoPickUsesYourOwnAim()
-    {
-        var r = Climaxed(alone: true);
-        r.Run(11);
-        Assert.Equal([("Alice A@W", "hr")], r.Host.Layers);
-    }
-
-    [Fact]
-    public void AloneWithSelfLayeringOffThereIsNoPicker()
-    {
-        var r = new EngineRig { BobVisible = false };
-        r.Act.Solo = true;
-        r.Engine.ChooseLanding = true;
-        r.Engine.LayerSelfWhenAlone = false;
-        r.Run(2);
-        r.Save.Arousal = 99.9;
-        r.Run(10);
-        Assert.Null(r.Engine.Picker);
-        Assert.Empty(r.Host.Layers);
     }
 }

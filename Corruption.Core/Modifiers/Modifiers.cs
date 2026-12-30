@@ -60,20 +60,11 @@ public sealed record Modifiers
     public double? StreakCap { get; init; }
     public double? MarkedCap { get; init; }
 
-    /// What each layer worn adds to the marked factor, instead of the balance value.
+    /// What each stage adds to the marked factor, instead of the balance value.
     public double? MarkedPerLayer { get; init; }
-
-    /// How much each face stage counts toward the marked factor, instead of the default 2. Cummy version 5 only.
-    public double? FaceWeight { get; init; }
-
-    /// Licking a partner clean pays this much more XP.
-    public double LickXp { get; init; } = 1;
 
     /// A creampie pays this much more XP.
     public double CreampieXp { get; init; } = 1;
-
-    /// How many stages each dripping hole counts as in the marked factor, instead of the default 3. Cummy version 6 only.
-    public double? HoleStages { get; init; }
 
     /// Arousal gained when a creampie is refreshed while still dripping.
     public double RefreshArousal { get; init; }
@@ -183,10 +174,7 @@ public sealed record Modifiers
             StreakCap = Highest(m => m.StreakCap),
             MarkedCap = Highest(m => m.MarkedCap),
             MarkedPerLayer = Highest(m => m.MarkedPerLayer),
-            FaceWeight = Highest(m => m.FaceWeight),
-            LickXp = Product(m => m.LickXp),
             CreampieXp = Product(m => m.CreampieXp),
-            HoleStages = Highest(m => m.HoleStages),
             RefreshArousal = Sum(m => m.RefreshArousal),
             WatcherCount = Product(m => m.WatcherCount),
             StreakEndsOnMiss = all.Any(m => m.StreakEndsOnMiss),

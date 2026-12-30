@@ -64,9 +64,9 @@ public class TitleBonusTests
     [Fact]
     public void PaintedAndCumDumpRaiseTheMarkedCap()
     {
-        Assert.Equal(1.3, Progression.Factors(1, null, 0, 1, 1, B, layersWorn: 20).Marked, 6);
-        Assert.Equal(1.35, Progression.Factors(1, null, 0, 1, 1, B, layersWorn: 20, title: Of("painted")).Marked, 6);
-        Assert.Equal(1.4, Progression.Factors(1, null, 0, 1, 1, B, layersWorn: 20, title: Of("cum_dump")).Marked, 6);
+        Assert.Equal(1.3, Progression.Factors(1, null, 0, 1, 1, B, markedStages: 20).Marked, 6);
+        Assert.Equal(1.35, Progression.Factors(1, null, 0, 1, 1, B, markedStages: 20, title: Of("painted")).Marked, 6);
+        Assert.Equal(1.4, Progression.Factors(1, null, 0, 1, 1, B, markedStages: 20, title: Of("cum_dump")).Marked, 6);
     }
 
     [Fact]
@@ -223,7 +223,6 @@ public class TitleBonusTests
     public void GenerousTakesMoreOfAPartnersClimax()
     {
         var r = Wearing("generous");
-        r.Engine.LayerOnPartnerClimax = false;
         r.Run(11);
         var before = TotalXp(r);
         r.BobClimaxes();
@@ -342,9 +341,7 @@ public class TitleBonusTests
         PregnancyBook.Enable(r.Save.Pregnancy, true, false, 4, r.Now);
         r.BobBody = new BodyTag(BodyFlags.CanBreed, PregnancyStage.None, null);
         r.BobTitle = partnerTitle;
-        r.Host.Aim = ["gr", "st", "ll", "lr", "bt"];
-        // Cummy version 6, and their tip inside the pussy: only a pussy creampie can conceive.
-        r.Creampies = [];
+        // Their tip is inside the pussy.
         r.Host.InsideHole = CreampieAim.Pussy;
         r.Run(11);
         r.BobClimaxes();

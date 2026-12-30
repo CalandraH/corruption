@@ -32,6 +32,8 @@ public sealed partial class MainWindow
         ImGuiHelpers.ScaledDummy(4f);
         DrawPregnancyDebug(engine);
         ImGuiHelpers.ScaledDummy(4f);
+        DrawBellyDebug();
+        ImGuiHelpers.ScaledDummy(4f);
         DrawStatusIconBrowser();
         ImGuiHelpers.ScaledDummy(4f);
         DrawApiSelfTest();
@@ -40,6 +42,49 @@ public sealed partial class MainWindow
     }
 
     // ── Slappy & Grabby gates ───────────────────────────────────────────────
+
+    private float bellyDebugAmount = 0.5f;
+
+    /// The growing belly by hand: any size without being pregnant, and the shape's numbers, for tuning them on a body.
+    private void DrawBellyDebug()
+    {
+        Theme.Heading(FontAwesomeIcon.Baby, "Belly growth");
+        var belly = bridges.Belly;
+        Theme.MutedText($"Hook {(belly.IsOn ? "on" : "off")}  Drawing {bridges.BellyAmount:P0}  Using: {belly.LastUsed}{(belly.Problem is { } p ? $"  Problem: {p}" : "")}");
+
+        var forced = bridges.BellyOverride is not null;
+        if (ImGui.Checkbox("Show a belly of this size", ref forced)) bridges.BellyOverride = forced ? bellyDebugAmount : null;
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(220 * Scale);
+        if (ImGui.SliderFloat("##bellyAmount", ref bellyDebugAmount, 0f, 1.5f, "%.2f of full term") && forced) bridges.BellyOverride = bellyDebugAmount;
+        for (var day = 5; day <= 14; day += 3)
+        {
+            if (ImGui.SmallButton($"Day {day}##bellyDay"))
+                bridges.BellyOverride = bellyDebugAmount = (float)BellyGrowth.AmountOf(day);
+            ImGui.SameLine();
+        }
+        if (ImGui.SmallButton("Follow the pregnancy")) bridges.BellyOverride = null;
+
+        var shape = belly.Shape;
+        var (outBy, drop, grow, forward, across) = (shape.Out, shape.Drop, shape.Grow, shape.SpineForward, shape.SpineAcross);
+        var changed = false;
+        ImGui.SetNextItemWidth(220 * Scale);
+        changed |= ImGui.SliderFloat("Out at full term (m)", ref outBy, 0f, 0.4f, "%.3f");
+        ImGui.SetNextItemWidth(220 * Scale);
+        changed |= ImGui.SliderFloat("Drop, as a share of out", ref drop, -0.5f, 0.5f, "%.2f");
+        ImGui.SetNextItemWidth(220 * Scale);
+        changed |= ImGui.DragFloat3("Grow per metre: wide, tall, deep", ref grow, 0.05f, 0f, 20f, "%.2f");
+        ImGui.SetNextItemWidth(220 * Scale);
+        changed |= ImGui.SliderFloat("No belly bone: spine forward", ref forward, 0f, 2f, "%.2f");
+        ImGui.SetNextItemWidth(220 * Scale);
+        changed |= ImGui.SliderFloat("No belly bone: spine across", ref across, 0f, 1f, "%.2f");
+        if (changed) belly.Shape = new BellyShape(outBy, drop, grow, forward, across);
+        if (ImGui.SmallButton("Defaults")) belly.Shape = BellyShape.Default;
+        ImGui.SameLine();
+        if (ImGui.SmallButton("Copy these numbers"))
+            ImGui.SetClipboardText(FormattableString.Invariant($"new BellyShape({outBy:0.###}f, {drop:0.##}f, new Vector3({grow.X:0.##}f, {grow.Y:0.##}f, {grow.Z:0.##}f), {forward:0.##}f, {across:0.##}f)"));
+        Theme.MutedWrapped("The numbers here last until the plugin reloads. When a shape looks right, copy the numbers and send them over to become the default.");
+    }
 
     private Ipc.SlappyIpc? slappyTest;
     private readonly List<string> slappyLog = [];
@@ -270,11 +315,8 @@ public sealed partial class MainWindow
         if (ImGui.SliderInt("Level", ref level, 1, 100)) tag = tag with { Level = level };
         if (ImGui.Button("Climax")) tag = tag with { ClimaxCount = tag.ClimaxCount + 1, Arousal = 20 };
         ImGui.SameLine();
-        if (ImGui.Button("Layer me through Cummy")) scene.DebugLayerMe();
-        ImGui.SameLine();
         if (ImGui.Button("Aim from my target")) scene.DebugAimFromTarget();
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Shows the nearest parts on you to your target's genitals, as a climax from them would land. Nothing is layered.");
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("A real layer on a random part, through Cummy plugin API 3. It pays no XP: the simulated player's Climax button does that, as a real partner would.");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Logs the tip-to-hole readings between you and your target, both ways.");
         scene.DebugTag = tag;
         DrawSimulatedSignal(engine);
         DrawSimulatedLanding(engine);

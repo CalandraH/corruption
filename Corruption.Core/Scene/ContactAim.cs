@@ -12,7 +12,7 @@ public readonly record struct Contact(bool Entering, string Opening, double Dept
 /// Entwine; nothing here moves a bone.
 public static class ContactAim
 {
-    /// The third opening, which Cummy has no name for.
+    /// The third opening, which is never a creampie.
     public const string Mouth = "mouth";
 
     /// How far the shaft's direction may be from straight into the body, so one lying across the outside doesn't count.

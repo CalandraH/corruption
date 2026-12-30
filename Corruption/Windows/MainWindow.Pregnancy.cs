@@ -223,6 +223,28 @@ public sealed partial class MainWindow
 
     // ── Settings ─────────────────────────────────────────────────────────────
 
+    /// A belly that grows through the pregnancy, drawn on the body's own belly bone.
+    private void DrawBellyGrowth()
+    {
+        ImGuiHelpers.ScaledDummy(2f);
+        ImGui.TextColored(Theme.Pink, "Growing belly");
+        var grow = settings.GrowBelly;
+        if (ImGui.Checkbox("Grow my belly through a pregnancy", ref grow))
+        {
+            settings.GrowBelly = grow;
+            settings.Save();
+        }
+        ImGui.BeginDisabled(!grow);
+        var size = settings.BellySize * 100f;
+        ImGui.SetNextItemWidth(200 * Scale);
+        if (ImGui.SliderFloat("Size at full term", ref size, 50f, 150f, "%.0f%%")) settings.BellySize = size / 100f;
+        if (ImGui.IsItemDeactivatedAfterEdit()) settings.Save();
+        ImGui.EndDisabled();
+        if (bridges.Belly.Problem is { } problem) ImGui.TextColored(Theme.Warning, problem);
+        else if (bridges.BellyAmount > 0) ImGui.TextColored(Theme.Good, $"Showing now, at {bridges.BellyAmount:P0} of full term, using {bridges.Belly.LastUsed}.");
+        Theme.MutedWrapped("Once a pregnancy is confirmed your belly grows a little every day until the birth, with nothing to set up. It looks best on a body with a belly bone, such as Eve, Rue or YAS; other bodies get a wider waist. It's drawn by Corruption, so only you see it for now, and it works together with a belly design or mod chosen below.");
+    }
+
     /// The whole-pregnancy belly, which goes on once a pregnancy is confirmed whether or not tier visuals are on.
     private void DrawBellyPicker(PregnancyState p)
     {
@@ -291,7 +313,7 @@ public sealed partial class MainWindow
                     scene.SaveProgress();
                 }
                 if (ImGui.IsItemDeactivatedAfterEdit()) scene.SaveProgress();
-                Theme.MutedWrapped($"×1 is normal: up to {CycleClock.PhaseOf(5).ConceptionChance:P0} on ovulation day. Only a partner's creampie in your pussy can make you pregnant, one roll each time (from a scene climax, or sent straight from Cummy's menu, at most once a minute each), so it needs \"Get layered when a partner climaxes\" on, and then: with Cummy, its plugin API 6 and \"Creampie: pussy\" not blocked in Cummy; with Slappy & Grabby as the only climax effect, \"Take creampies in: Pussy\" left on in Settings. A shot outside, even on your groin, or a creampie in your ass never can.");
+                Theme.MutedWrapped($"×1 is normal: up to {CycleClock.PhaseOf(5).ConceptionChance:P0} on ovulation day. Only a partner's creampie can make you pregnant, one roll each time, so it needs Slappy & Grabby and \"Take creampies in: Pussy\" left on in Settings. A shot outside never can, and a creampie in your ass only with the setting below.");
                 var untagged = p.AllowUntaggedBreeders;
                 if (ImGui.Checkbox("Partners without Corruption can get me pregnant", ref untagged))
                 {
@@ -299,15 +321,20 @@ public sealed partial class MainWindow
                     scene.SaveProgress();
                 }
                 Theme.MutedWrapped("Off: only a partner whose own Corruption says they can breed. On: a partner with no Corruption counts too, at your own chance, such as one who fills you through a Slappy link. They're kept as the father on your side only; nothing is sent to them.");
-                if (engine.SlappyOnly)
-                    ImGui.TextColored(settings.TakePussyCreampies ? Theme.Good : Theme.Warning, settings.TakePussyCreampies
-                        ? "Slappy & Grabby is your climax effect, so Corruption decides creampies itself. Cummy's blocks don't apply."
-                        : "You turned off pussy creampies in Settings > Climax effects, so you can't conceive.");
-                else if (!cummy.HasV6)
-                    ImGui.TextColored(Theme.Warning, cummy.IsAvailable
-                        ? "Your Cummy is too old for creampies, so you can't conceive until it's updated."
-                        : "Cummy isn't connected, so you can't conceive until it's installed and updated.");
+                var anal = p.AnalCanConceive;
+                if (ImGui.Checkbox("Anal creampies can get me pregnant", ref anal))
+                {
+                    p.AnalCanConceive = anal;
+                    scene.SaveProgress();
+                }
+                Theme.MutedWrapped("Off: only a creampie in your pussy rolls. On: one in your ass rolls too, at the same chance.");
+                if (!slappy.IsAvailable) SlappyNotice.Draw(slappy, "pregnancy");
+                else if (!settings.TakePussyCreampies)
+                    ImGui.TextColored(Theme.Warning, anal && settings.TakeAssCreampies
+                        ? "You turned off pussy creampies in Settings > Slappy & Grabby, so only one in your ass can get you pregnant."
+                        : "You turned off pussy creampies in Settings > Slappy & Grabby, so you can't conceive.");
                 DrawBellyPicker(p);
+                DrawBellyGrowth();
             }
             // Breeding can change any time. Carrying is locked during a confirmed pregnancy, since turning it off would
             // end it; a secret pregnancy can't lock it, or the lock would give it away.

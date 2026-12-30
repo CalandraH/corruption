@@ -20,7 +20,7 @@ public class ItemTests
     }
 
     [Fact]
-    public void TwentyOneItems() => Assert.Equal(21, ItemCatalog.All.Count);
+    public void TwentyItems() => Assert.Equal(20, ItemCatalog.All.Count);
 
     [Fact]
     public void BuyingTakesThePrice()
@@ -44,12 +44,12 @@ public class ItemTests
     public void PregnancyItemsNeedTheRole()
     {
         var save = Rich();
-        Assert.Equal(13, ItemBook.Offered(save).Count());
+        Assert.Equal(12, ItemBook.Offered(save).Count());
         Assert.NotNull(ItemBook.Buy(save, ItemIds.FertilityCharm));
         save.Pregnancy = new PregnancyState { Enabled = true, CanBreed = true };
         Assert.Equal([ItemIds.VirilityTonic], ItemBook.Offered(save).Where(i => i.Role != ItemRole.Anyone).Select(i => i.Id));
         save.Pregnancy.CanCarry = true;
-        Assert.Equal(21, ItemBook.Offered(save).Count());
+        Assert.Equal(20, ItemBook.Offered(save).Count());
     }
 
     [Fact]
@@ -98,11 +98,12 @@ public class ItemTests
     [Fact]
     public void CountedUsesStackAndRunOut()
     {
-        var save = With(ItemIds.CumMagnet, ItemIds.CumMagnet);
-        Assert.Equal(6, save.Effects[ItemIds.CumMagnet].UsesLeft);
-        for (var i = 0; i < 6; i++) Assert.True(ItemBook.TrySpendUse(save, ItemIds.CumMagnet));
-        Assert.False(ItemBook.TrySpendUse(save, ItemIds.CumMagnet));
-        Assert.False(save.Effects.ContainsKey(ItemIds.CumMagnet));
+        var one = ItemCatalog.Find(ItemIds.AfterglowCandle)!.Uses;
+        var save = With(ItemIds.AfterglowCandle, ItemIds.AfterglowCandle);
+        Assert.Equal(one * 2, save.Effects[ItemIds.AfterglowCandle].UsesLeft);
+        for (var i = 0; i < one * 2; i++) Assert.True(ItemBook.TrySpendUse(save, ItemIds.AfterglowCandle));
+        Assert.False(ItemBook.TrySpendUse(save, ItemIds.AfterglowCandle));
+        Assert.False(save.Effects.ContainsKey(ItemIds.AfterglowCandle));
     }
 
     [Fact]
@@ -120,7 +121,6 @@ public class ItemTests
     private static EngineRig Scene(params string[] items)
     {
         var r = new EngineRig();
-        r.Engine.LayerOnPartnerClimax = false;
         r.Save.Goals.Achievements.UnionWith(GoalCatalog.Achievements.Select(a => a.Id));
         r.Save.SeenActs.Add(r.Act.Key);
         r.Save.SeenPartners.Add(r.Bob.Key);
@@ -206,17 +206,6 @@ public class ItemTests
         Assert.False(save.Effects.ContainsKey(ItemIds.StreakCharm));
     }
 
-    [Fact]
-    public void CumMagnetLayersTwoPartsAndSpendsAUse()
-    {
-        var r = Scene(ItemIds.CumMagnet);
-        r.Engine.LayerOnPartnerClimax = true;
-        r.Save.Level = 50;
-        r.Run(11);
-        r.BobClimaxes();
-        Assert.Equal(2, r.Host.Layers.Select(l => l.Part).Distinct().Count());
-        Assert.Equal(2, r.Save.Effects[ItemIds.CumMagnet].UsesLeft);
-    }
 }
 
 public class ShopCategoryTests

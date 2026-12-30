@@ -93,7 +93,7 @@ public sealed class MoodlesService
 
     /// Sends only what changed between the plan and what's on now. Only the level counts, so the Aroused percentage
     /// doesn't re-send every tick, except that a new father re-sends the Pregnant status.
-    public void Update(IReadOnlyDictionary<MoodleKind, int> plan, string applier, double arousal, int layers, string? father)
+    public void Update(IReadOnlyDictionary<MoodleKind, int> plan, string applier, double arousal, string? father)
     {
         if (plan.Count == 0 && applied.Count == 0) return;
         if (Plugin.ObjectTable.LocalPlayer is not { } me) return;
@@ -111,7 +111,7 @@ public sealed class MoodlesService
             {
                 var extra = kind == MoodleKind.Pregnant ? father : null;
                 if (applied.TryGetValue(kind, out var was) && was == (level, extra)) continue;
-                addByData.InvokeAction(Tuple(kind, level, applier, arousal, layers, father), me);
+                addByData.InvokeAction(Tuple(kind, level, applier, arousal, father), me);
                 applied[kind] = (level, extra);
                 added = true;
             }
@@ -132,7 +132,7 @@ public sealed class MoodlesService
         if (Plugin.ObjectTable.LocalPlayer is not { } me) return;
         try
         {
-            addByData.InvokeAction(Tuple(kind, level, applier, 0, level, null, icon), me);
+            addByData.InvokeAction(Tuple(kind, level, applier, 0, null, icon), me);
             applied[kind] = (-1, null);
         }
         catch (Exception ex)
@@ -203,13 +203,13 @@ public sealed class MoodlesService
         applied.Clear();
     }
 
-    private MoodleTuple Tuple(MoodleKind kind, int level, string applier, double arousal, int layers, string? father,
+    private MoodleTuple Tuple(MoodleKind kind, int level, string applier, double arousal, string? father,
         int? icon = null)
     {
         var (title, description, type) = kind switch
         {
             MoodleKind.Aroused => ($"Aroused {Roman(level)}", $"Arousal at {PlateComposer.ArousalNumber(arousal)}%.", Special),
-            MoodleKind.Marked => AsSpecial(CumStatusText.Layers(layers)),
+            MoodleKind.Marked => AsSpecial(CumStatusText.Marked),
             MoodleKind.Watched => ("Watched", "Someone's watching the scene.", Positive),
             MoodleKind.Bonded => ("Bonded", "In a scene with their bonded partner.", Positive),
             MoodleKind.Refractory => ("Refractory", "Recovering after a climax.", Negative),

@@ -222,86 +222,15 @@ public class SoloSceneTests
         Assert.Equal(1, r.Save.CaughtInTheAct);
     }
 
-    // ── Layering yourself ───────────────────────────────────────────────────
-
-    private static void ClimaxAlone(EngineRig r)
-    {
-        r.Run(1);
-        r.Save.Arousal = 99.9;
-        r.Run(10);
-    }
+    // ── Climaxing alone ─────────────────────────────────────────────────────
 
     [Fact]
-    public void WithAPenisTheHandNotTheGroin()
+    public void AClimaxAlonePaysThirty()
     {
         var r = Alone();
-        r.Save.Anatomy = Anatomy.Penis;
-        r.Host.SelfAim = ["gr", "hr", "st"];
-        ClimaxAlone(r);
-        Assert.Equal([("Alice A@W", "hr")], r.Host.Layers);
-    }
-
-    [Fact]
-    public void WithAVaginaTheGroin()
-    {
-        var r = Alone();
-        r.Save.Anatomy = Anatomy.Vagina;
-        r.Host.SelfAim = ["hr", "st", "gr"];
-        ClimaxAlone(r);
-        Assert.Equal([("Alice A@W", "gr")], r.Host.Layers);
-    }
-
-    [Fact]
-    public void AFullPartMovesOn()
-    {
-        var r = Alone();
-        r.Save.Anatomy = Anatomy.Penis;
-        r.Host.SelfAim = ["gr", "hr", "st"];
-        r.Host.Outcomes.Enqueue("full");
-        ClimaxAlone(r);
-        Assert.Equal(["hr", "st"], r.Host.Layers.Select(l => l.Part));
-    }
-
-    [Fact]
-    public void ALayerAlonePaysNoLayerXp()
-    {
-        var r = Alone();
-        r.Host.SelfAim = ["hr"];
         Assert.Equal(30, SoloClimaxXp(r), 6);
-        Assert.Single(r.Host.Layers);
-        Assert.False(r.Save.Goals.Stats.ContainsKey("LayersReceived"));
+        Assert.Empty(r.Engine.DrippingHoles);
     }
-
-    [Fact]
-    public void TheSettingTurnsItOff()
-    {
-        var r = Alone();
-        r.Engine.LayerSelfWhenAlone = false;
-        r.Host.SelfAim = ["hr"];
-        ClimaxAlone(r);
-        Assert.Empty(r.Host.Layers);
-    }
-
-    [Fact]
-    public void WithoutCummyNothingBreaks()
-    {
-        var r = Alone();
-        r.Host.LayerOutcome = null;
-        ClimaxAlone(r);
-        Assert.Contains("You climaxed.", r.Host.Notes);
-        Assert.Single(r.Host.Layers);
-    }
-
-    [Theory]
-    [InlineData(Anatomy.Penis)]
-    [InlineData(Anatomy.Both)]
-    [InlineData(Anatomy.NotSet)]
-    public void WithoutBonesTheGroinIsLeftOutExceptForAVagina(Anatomy anatomy)
-        => Assert.DoesNotContain(CummyParts.Groin, SceneEngine.SelfAimOrder(anatomy, null));
-
-    [Fact]
-    public void WithoutBonesAVaginaStillGetsTheGroinFirst()
-        => Assert.Equal(CummyParts.Groin, SceneEngine.SelfAimOrder(Anatomy.Vagina, null)[0]);
 
     // ── Solo items ──────────────────────────────────────────────────────────
 
@@ -502,7 +431,6 @@ public class SoloSceneTests
         r.Save.SeenPartners.Add(r.Bob.Key);
         r.Save.Titles.Unlocked.Add(title);
         r.Save.Titles.Equipped = title;
-        r.Engine.LayerOnPartnerClimax = false;
         r.Watchers = 2;
         r.Run(1);
         r.Save.Arousal = 99.9;

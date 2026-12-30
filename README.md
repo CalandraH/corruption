@@ -2,7 +2,7 @@
 
 **A lewd levelling plugin for FINAL FANTASY XIV. 18+ only.**
 
-Play your favourite animation mods with someone nearby, build arousal together, climax, and level up through the tiers of corruption. Bond with your favourite partners, unlock titles, shop with Sins, and get marked up through [Cummy](https://github.com/RaylaPetal/cummy).
+Play your favourite animation mods with someone nearby, build arousal together, climax, and level up through the tiers of corruption. Bond with your favourite partners, unlock titles, shop with Sins, and climax through [Slappy & Grabby](https://github.com/CandyAppleUwU/SlappyGrabby).
 
 No server, no accounts, no pairing codes. Everything stays on your own PC.
 
@@ -17,9 +17,9 @@ No server, no accounts, no pairing codes. Everything stays on your own PC.
    ```
 3. Open `/xlplugins` and install **Corruption**.
 
-**You'll also need:** Penumbra, SimpleHeels, and a sync service such as Lightless. Your partner needs Corruption too, and you need to be synced with each other.
+**You'll also need:** Penumbra, SimpleHeels, [Slappy & Grabby](https://github.com/CandyAppleUwU/SlappyGrabby) (add `https://raw.githubusercontent.com/CandyAppleUwU/SlappyGrabby/main/repo.json`), and a sync service such as Lightless. Your partner needs Corruption too, and you need to be synced with each other.
 
-**Nice to have:** [Slappy & Grabby](https://github.com/CandyAppleUwU/SlappyGrabby) (add `https://raw.githubusercontent.com/CandyAppleUwU/SlappyGrabby/main/repo.json`) or [Cummy](https://github.com/RaylaPetal/cummy) (add `https://raw.githubusercontent.com/RaylaPetal/cummy/main/repo.json`) to show your climaxes, plus Glamourer, Moodles and Intiface Central.
+**Nice to have:** Glamourer, Moodles and Intiface Central.
 
 ## Getting started
 
@@ -44,7 +44,7 @@ Your animations don't need to match. Each of you just plays something from your 
 ### 📈 Levels and prestige
 - Climb from level 1 to 100 through the corruption tiers.
 - At 100, **prestige** for a star and a permanent XP boost.
-- Watchers, streaks, bonds and the Cummy layers you're wearing all add XP.
+- Watchers, streaks, bonds and being marked or filled all add XP.
 
 ### 💞 Bonds
 - Bond with up to **3** favourite partners from **Nearby**.
@@ -59,20 +59,15 @@ Your animations don't need to match. Each of you just plays something from your 
 - Daily and weekly **goals**, plus achievements to hunt, some hidden.
 
 ### 💗 Climax effects
-- Choose what shows a climax in Settings: Slappy & Grabby, Cummy, or both. Slappy is used when it's installed, otherwise Cummy.
 - **Slappy & Grabby** plays your climax on your body when Corruption fires it (a squirt for a pussy), and shows a creampie where it is. While you're inside a partner, Corruption starts a Slappy link there, which needs them to be a Slappy pair of yours and to allow it. Corruption decides creampies itself, and you can refuse either hole in Settings.
-- **Cummy** layers you where a partner's climax lands, and its own blocks decide what you take.
-- With Slappy alone nothing is layered, so the Cummy extras below need Cummy or both.
+- **Creampies:** when a partner finishes inside you, Corruption counts it and Slappy shows it. Choose which holes take them in Settings.
 - **A Slappy link is a scene too.** With a link running and your bodies in reach you earn with any emote, no ticked mod needed, and your partner doesn't need Corruption. When they come inside you and Slappy shows you filled, that counts as their climax; a second load isn't seen until you push out, and loads on your body aren't read. The depth bar works during a link too. Turn it off in Settings.
-
-### 💦 Cummy extras
-- Get layered where your partner climaxes, creampied when they finish inside, and lick each other clean.
-- Wearing layers earns bonus XP.
 
 ### 🤰 Pregnancy (optional)
 - Off until you turn it on. Carriers get a cycle, and a creampie at the right time might take.
 - A partner needs "can breed" on in their own Corruption, unless you allow partners without Corruption in the pregnancy settings.
 - It stays secret until a Pregnancy Test or until you start showing, then comes cravings and a birth.
+- **A belly that grows.** Once confirmed, your belly grows a little every day until the birth, with nothing to set up. It looks best on a body with a belly bone (Eve, Rue, YAS). Corruption draws it, so for now only you see it.
 
 ### 🌙 And more
 - **Solo play:** mark mods to count alone, at a reduced rate for a limited time each day.

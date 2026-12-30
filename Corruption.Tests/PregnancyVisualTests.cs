@@ -114,7 +114,7 @@ public class PregnancyBellyTests
 
 public class PregnancyMoodleTests
 {
-    private static MoodlesInput Base => new(true, 0, 0, false, 0, false, false, false);
+    private static MoodlesInput Base => new(true, 0, false, false, 0, false, false, false);
 
     [Fact]
     public void PregnancyStatuses()

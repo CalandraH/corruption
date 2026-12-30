@@ -2,25 +2,17 @@ using Corruption.Core;
 
 namespace Corruption.Tests;
 
-/// Slappy & Grabby as a climax effect: the choice, creampies Corruption judges itself, the link's hole, the picker, the
+/// Slappy & Grabby shows climaxes: creampies Corruption judges itself, the link's hole, the picker, the
 /// heart press and the links.
 public class SlappyTests
 {
     /// A duo scene with Bob, Slappy available, and nothing left to earn for the first time.
-    private static EngineRig Scene(string? inside = null, ClimaxEffect effect = ClimaxEffect.Slappy, int? heart = 0, bool cummy = false, Random? random = null)
+    private static EngineRig Scene(string? inside = null, int? heart = 0, Random? random = null)
     {
         var r = new EngineRig(random, new Balance().WithoutMoon()) { SlappyHeart = heart };
-        r.Engine.ClimaxEffect = effect;
         r.Save.Goals.Achievements.UnionWith(GoalCatalog.Achievements.Select(a => a.Id));
         r.Save.SeenActs.Add(r.Act.Key);
         r.Save.SeenPartners.Add(r.Bob.Key);
-        if (cummy)
-        {
-            r.Stages = [];
-            r.Blocked = [];
-            r.Creampies = [];
-        }
-        r.Host.Aim = ["gr", "st", "ch", "bt"];
         r.Host.InsideHole = inside;
         r.Run(11);
         return r;
@@ -35,54 +27,17 @@ public class SlappyTests
 
     private static long Creampies(EngineRig r) => r.Save.Goals.Stats.GetValueOrDefault("Creampies");
 
-    // ── The choice ──────────────────────────────────────────────────────────
-
-    [Theory]
-    [InlineData(ClimaxEffect.Slappy, true, true, false)]
-    [InlineData(ClimaxEffect.Slappy, false, false, true)]
-    [InlineData(ClimaxEffect.Cummy, true, false, true)]
-    [InlineData(ClimaxEffect.Cummy, false, false, true)]
-    [InlineData(ClimaxEffect.Both, true, true, true)]
-    [InlineData(ClimaxEffect.Both, false, false, true)]
-    public void TheEffectInUseFollowsTheChoiceAndWhatIsThere(ClimaxEffect effect, bool slappyThere, bool slappy, bool cummy)
-    {
-        var r = new EngineRig { Playing = false, SlappyHeart = slappyThere ? 0 : null };
-        r.Engine.ClimaxEffect = effect;
-        r.Run(1);
-        Assert.Equal((slappy, cummy, slappy && !cummy), (r.Engine.SlappyInUse, r.Engine.CummyInUse, r.Engine.SlappyOnly));
-    }
-
-    [Fact]
-    public void SlappyIsTheDefault() => Assert.Equal(ClimaxEffect.Slappy, new EngineRig().Engine.ClimaxEffect);
-
-    [Fact]
-    public void WithoutSlappyTheDefaultLandsThroughCummyAsBefore()
-    {
-        var r = Scene(CreampieAim.Pussy, heart: null, cummy: true);
-        r.BobClimaxes();
-        Assert.Equal([(r.Bob.Key, CreampieAim.Pussy)], r.Host.Creampies);
-    }
-
     // ── What having used it unlocks ─────────────────────────────────────────
 
     [Fact]
     public void ASampleWithSlappyInUseMarksIt()
     {
-        var r = new EngineRig { Playing = false };
+        var r = new EngineRig { Playing = false, SlappyHeart = null };
         r.Run(1);
         Assert.False(r.Save.HadSlappy);
         r.SlappyHeart = 0;
         r.Run(1);
         Assert.True(r.Save.HadSlappy);
-    }
-
-    [Fact]
-    public void SlappyThereButNotChosenDoesntMarkIt()
-    {
-        var r = new EngineRig { Playing = false, SlappyHeart = 0 };
-        r.Engine.ClimaxEffect = ClimaxEffect.Cummy;
-        r.Run(1);
-        Assert.False(r.Save.HadSlappy);
     }
 
     [Fact]
@@ -128,22 +83,6 @@ public class SlappyTests
     // ── The marked step ─────────────────────────────────────────────────────
 
     [Theory]
-    [InlineData(0, 3, 1.09)]
-    [InlineData(2, 3, 1.09)]
-    [InlineData(5, 3, 1.15)]
-    [InlineData(5, 0, 1.15)]
-    public void TheStepIsAFloorOnTheStagesCounted(int worn, int floor, double factor)
-        => Assert.Equal(factor, Progression.MarkedFactor(worn, new Balance(), minStages: floor), 6);
-
-    [Fact]
-    public void TheWeightedFactorHasTheSameFloor()
-    {
-        var b = new Balance();
-        Assert.Equal(1.09, Progression.WeightedMarkedFactor(new Dictionary<string, int> { ["ch"] = 1 }, [], b, minStages: 3), 6);
-        Assert.Equal(1.15, Progression.WeightedMarkedFactor(new Dictionary<string, int> { ["ch"] = 5 }, [], b, minStages: 3), 6);
-    }
-
-    [Theory]
     [InlineData(SlappyRules.Dirty)]
     [InlineData(SlappyRules.Filled)]
     public void FluidOnOrInYouGivesTheStepAndCleaningUpEndsIt(int bit)
@@ -156,24 +95,15 @@ public class SlappyTests
     }
 
     [Fact]
-    public void TheStepNeedsSlappyInUse()
-    {
-        var r = Scene(heart: SlappyRules.Dirty, effect: ClimaxEffect.Cummy);
-        Assert.Equal(1.0, r.Engine.Status.Factors.Marked, 6);
-    }
-
-    [Fact]
     public void TheShippedBalanceHasTheStep() => Assert.Equal(3, new Balance().SlappyMarkedStages);
 
     // ── Creampies Corruption judges ─────────────────────────────────────────
 
     [Fact]
-    public void InsideIsACreampieWithoutAskingCummy()
+    public void InsideIsACreampie()
     {
-        var r = Scene(CreampieAim.Pussy, cummy: true);
+        var r = Scene(CreampieAim.Pussy);
         r.BobClimaxes();
-        Assert.Empty(r.Host.Creampies);
-        Assert.Empty(r.Host.Layers);
         Assert.Equal(1, Creampies(r));
         Assert.Equal(0, r.Save.CreampieRefreshes);
         Assert.Contains($"{r.Bob.Name} came inside your pussy.", r.Host.Notes);
@@ -206,9 +136,9 @@ public class SlappyTests
     {
         var r = Scene(CreampieAim.Ass);
         r.BobClimaxes();
-        Assert.Equal([CreampieAim.Ass], r.Engine.SlappyFilledHoles);
+        Assert.Equal([CreampieAim.Ass], r.Engine.DrippingHoles);
         r.Run(60);
-        Assert.Empty(r.Engine.SlappyFilledHoles);
+        Assert.Empty(r.Engine.DrippingHoles);
     }
 
     [Fact]
@@ -220,7 +150,7 @@ public class SlappyTests
         r.Host.InsideHole = CreampieAim.Pussy;
         BobClimaxesAgain(r);
         Assert.Equal(0, r.Save.CreampieRefreshes);
-        Assert.Equal(2, r.Engine.SlappyFilledHoles.Count);
+        Assert.Equal(2, r.Engine.DrippingHoles.Count);
     }
 
     [Theory]
@@ -233,27 +163,7 @@ public class SlappyTests
         r.Engine.TakeAssCreampies = hole != CreampieAim.Ass;
         r.BobClimaxes();
         Assert.Equal(0, Creampies(r));
-        Assert.Empty(r.Engine.SlappyFilledHoles);
-        Assert.Empty(r.Host.Layers);
-    }
-
-    [Fact]
-    public void TheChoicesDontApplyWhileCummyIsTheJudge()
-    {
-        var r = Scene(CreampieAim.Pussy, ClimaxEffect.Both, cummy: true);
-        r.Engine.TakePussyCreampies = false;
-        r.BobClimaxes();
-        Assert.Equal([(r.Bob.Key, CreampieAim.Pussy)], r.Host.Creampies);
-        Assert.Equal(1, Creampies(r));
-    }
-
-    [Fact]
-    public void WithLayeringOffThereIsNoCreampie()
-    {
-        var r = Scene(CreampieAim.Pussy);
-        r.Engine.LayerOnPartnerClimax = false;
-        r.BobClimaxes();
-        Assert.Equal(0, Creampies(r));
+        Assert.Empty(r.Engine.DrippingHoles);
     }
 
     [Fact]
@@ -267,7 +177,7 @@ public class SlappyTests
     }
 
     [Fact]
-    public void APussyCreampieRollsForConceptionWithoutCummy()
+    public void APussyCreampieRollsForConception()
     {
         var r = new EngineRig(new FixedRandom(0.1)) { SlappyHeart = 0 };
         r.Save.Level = 50;
@@ -277,7 +187,6 @@ public class SlappyTests
         r.Host.InsideHole = CreampieAim.Pussy;
         r.Run(11);
         r.BobClimaxes();
-        Assert.Empty(r.Host.Creampies);
         Assert.True(PregnancyBook.IsSecret(r.Save.Pregnancy));
     }
 
@@ -295,73 +204,94 @@ public class SlappyTests
         Assert.False(PregnancyBook.IsPregnant(r.Save.Pregnancy));
     }
 
-    // ── Nothing is layered ──────────────────────────────────────────────────
+    // ── Being painted ───────────────────────────────────────────────────────
+
+    private static long Painted(EngineRig r) => r.Save.Goals.Stats.GetValueOrDefault("LayersReceived");
 
     [Fact]
-    public void AnOutsideClimaxLayersNothing()
+    public void FluidAppearingInASceneIsBeingPainted()
     {
-        var r = Scene(cummy: true);
+        var r = Scene();
+        r.SlappyHeart = SlappyRules.Dirty;
+        r.Run(3);
+        Assert.Equal(1, Painted(r));
+    }
+
+    [Fact]
+    public void ASecondLoadIsOnlySeenAfterCleaningUp()
+    {
+        var r = Scene();
+        r.SlappyHeart = SlappyRules.Dirty;
+        r.Run(20);
+        Assert.Equal(1, Painted(r));
+        r.SlappyHeart = 0;
+        r.Run(2);
+        r.SlappyHeart = SlappyRules.Dirty;
+        r.Run(2);
+        Assert.Equal(2, Painted(r));
+    }
+
+    [Fact]
+    public void FluidAlreadyThereWhenSlappyLoadsIsntCounted()
+    {
+        var r = Scene(heart: null);
+        r.SlappyHeart = SlappyRules.Dirty;
+        r.Run(3);
+        Assert.Equal(0, Painted(r));
+    }
+
+    [Fact]
+    public void YourOwnClimaxIsntBeingPainted()
+    {
+        var r = Scene();
+        r.Save.Arousal = 80;
+        Assert.Null(r.Engine.TryManualClimax(r.Now));
+        r.SlappyHeart = SlappyRules.Dirty;
+        r.Run(3);
+        Assert.Equal(0, Painted(r));
+    }
+
+    [Fact]
+    public void APartnersClimaxCountsEvenRightAfterYourOwn()
+    {
+        var r = Scene();
+        r.Save.Arousal = 80;
+        Assert.Null(r.Engine.TryManualClimax(r.Now));
         r.BobClimaxes();
-        Assert.Empty(r.Host.Layers);
-        Assert.Empty(r.Host.Creampies);
-        Assert.Equal(0, r.Save.Goals.Stats.GetValueOrDefault("LayersReceived"));
+        r.SlappyHeart = SlappyRules.Dirty;
+        r.Run(3);
+        Assert.Equal(1, Painted(r));
+    }
+
+    [Fact]
+    public void AloneItIsntBeingPainted()
+    {
+        var r = new EngineRig { BobVisible = false };
+        r.Act.Solo = true;
+        r.Run(30);
+        r.SlappyHeart = SlappyRules.Dirty;
+        r.Run(3);
+        Assert.Equal(0, Painted(r));
+    }
+
+    // ── Without Slappy ──────────────────────────────────────────────────────
+
+    [Fact]
+    public void WithoutSlappyNoCreampieIsCounted()
+    {
+        var r = Scene(CreampieAim.Pussy, heart: null);
+        r.BobClimaxes();
+        Assert.Equal(0, Creampies(r));
         Assert.Contains($"{r.Bob.Name} climaxed.", r.Host.Notes);
     }
 
     [Fact]
-    public void CumMagnetIsKept()
+    public void TheHeartIsntPressedWithoutSlappy()
     {
-        var r = Scene(CreampieAim.Pussy, cummy: true);
-        r.Save.Wallet.Sins = 500;
-        Assert.Null(r.Engine.BuyItem(ItemIds.CumMagnet));
-        Assert.Null(r.Engine.UseItem(ItemIds.CumMagnet, r.Now));
-        var uses = r.Save.Effects[ItemIds.CumMagnet].UsesLeft;
-        r.BobClimaxes();
-        Assert.Empty(r.Host.Layers);
-        Assert.Equal(uses, r.Save.Effects[ItemIds.CumMagnet].UsesLeft);
-        Assert.Equal(1, Creampies(r));
-    }
-
-    [Fact]
-    public void AClimaxAloneLayersNothing()
-    {
-        var r = new EngineRig { BobVisible = false, SlappyHeart = 0 };
-        r.Act.Solo = true;
-        r.Host.SelfAim = ["hl", "st"];
-        r.Run(2);
-        r.Save.Arousal = 99.9;
-        r.Run(10);
-        Assert.Contains("You climaxed.", r.Host.Notes);
-        Assert.Empty(r.Host.Layers);
-    }
-
-    [Fact]
-    public void AGroupsThirdClimaxIsNotFullBody()
-    {
-        var r = Scene(cummy: true);
-        var pose = new PoseKey(52, 0);
-        r.Others =
-        [
-            new VisiblePlayer(new PeerRecord { Name = "Carol C", World = "W" }, 2, pose, new PresenceTag(pose, 1, 0, 0, false), Body: BodyTag.Empty),
-            new VisiblePlayer(new PeerRecord { Name = "Dan D", World = "W" }, 2, pose, new PresenceTag(pose, 1, 0, 0, false), Body: BodyTag.Empty),
-        ];
-        r.Run(2);
-        for (var i = 0; i < 2; i++)
-        {
-            r.Others[i] = r.Others[i] with { Tag = r.Others[i].Tag with { ClimaxCount = 1 } };
-            r.Run(1);
-        }
-        r.BobClimaxes();
-        Assert.Empty(r.Host.Layers);
-        Assert.DoesNotContain("You were drenched head to toe.", r.Host.Notes);
-    }
-
-    [Fact]
-    public void WithBothCummyStillLayers()
-    {
-        var r = Scene(effect: ClimaxEffect.Both, cummy: true);
-        r.BobClimaxes();
-        Assert.Equal([(r.Bob.Key, "gr")], r.Host.Layers);
+        var r = Scene(heart: null);
+        r.Save.Arousal = 80;
+        Assert.Null(r.Engine.TryManualClimax(r.Now));
+        Assert.Equal(0, r.Host.HeartPresses);
     }
 
     // ── The hole from a link ────────────────────────────────────────────────
@@ -381,7 +311,7 @@ public class SlappyTests
         var r = Scene(CreampieAim.Pussy);
         r.Links = [EngineRig.Into(r.Bob, CreampieAim.Ass)];
         r.BobClimaxes();
-        Assert.Equal([CreampieAim.Ass], r.Engine.SlappyFilledHoles);
+        Assert.Equal([CreampieAim.Ass], r.Engine.DrippingHoles);
     }
 
     [Fact]
@@ -389,7 +319,7 @@ public class SlappyTests
     {
         var r = Scene(CreampieAim.Pussy);
         r.BobClimaxes();
-        Assert.Equal([CreampieAim.Pussy], r.Engine.SlappyFilledHoles);
+        Assert.Equal([CreampieAim.Pussy], r.Engine.DrippingHoles);
     }
 
     [Fact]
@@ -402,25 +332,6 @@ public class SlappyTests
         r.BobLanding = new LandingTag(BondHashes.Of(r.SelfKey!), r.BobTag.ClimaxCount, "mo");
         r.Run(1);
         Assert.Equal(0, Creampies(r));
-    }
-
-    [Fact]
-    public void WithBothCummyJudgesTheLinkedHole()
-    {
-        var r = Scene(effect: ClimaxEffect.Both, cummy: true);
-        r.Links = [EngineRig.Into(r.Bob, CreampieAim.Ass)];
-        r.BobClimaxes();
-        Assert.Equal([(r.Bob.Key, CreampieAim.Ass)], r.Host.Creampies);
-        Assert.Empty(r.Engine.SlappyFilledHoles);
-    }
-
-    [Fact]
-    public void ALinkIsntReadWhileSlappyIsntInUse()
-    {
-        var r = Scene(effect: ClimaxEffect.Cummy, cummy: true);
-        r.Links = [EngineRig.Into(r.Bob, CreampieAim.Ass)];
-        r.BobClimaxes();
-        Assert.Empty(r.Host.Creampies);
     }
 
     // ── The picker ──────────────────────────────────────────────────────────
@@ -464,17 +375,6 @@ public class SlappyTests
         Assert.Equal(1, r.Host.HeartPresses);
         r.Run(5);
         Assert.Equal(1, r.Host.HeartPresses);
-    }
-
-    [Theory]
-    [InlineData(ClimaxEffect.Cummy, 0)]
-    [InlineData(ClimaxEffect.Slappy, null)]
-    public void TheHeartIsntPressedWhileSlappyIsntInUse(ClimaxEffect effect, int? heart)
-    {
-        var r = Scene(effect: effect, heart: heart);
-        r.Save.Arousal = 80;
-        Assert.Null(r.Engine.TryManualClimax(r.Now));
-        Assert.Equal(0, r.Host.HeartPresses);
     }
 
     [Fact]
@@ -533,9 +433,6 @@ public class SlappyTests
 
     [Fact]
     public void NoLinksWithTheSettingOff() => Assert.Empty(Linking(setup: r => r.Engine.StartSlappyLinks = false).Host.LinksAsked);
-
-    [Fact]
-    public void NoLinksWhileSlappyIsntInUse() => Assert.Empty(Linking(setup: r => r.Engine.ClimaxEffect = ClimaxEffect.Cummy).Host.LinksAsked);
 
     [Fact]
     public void NoLinkWithAnExcludedPlayer() => Assert.Empty(Linking(setup: r => r.Host.ExcludedPlayers.Add(r.Bob.Key)).Host.LinksAsked);

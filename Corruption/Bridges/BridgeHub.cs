@@ -25,6 +25,15 @@ public sealed class BridgeHub : IDisposable
     public IntifaceService Toys { get; } = new();
     public MoodlesService Moodles { get; } = new();
 
+    /// The growing pregnancy belly, drawn on the bones.
+    public Game.BellyPose Belly { get; } = new();
+
+    /// From the Debug page: a belly this big whatever the pregnancy says. Null follows the pregnancy.
+    public float? BellyOverride { get; set; }
+
+    /// The belly being drawn on the local character, 0 for none.
+    public float BellyAmount { get; private set; }
+
     public BridgeHub(Settings settings, PenumbraIpc penumbra)
     {
         this.settings = settings;
@@ -37,6 +46,7 @@ public sealed class BridgeHub : IDisposable
     {
         EndSession();
         Toys.Dispose();
+        Belly.Dispose();
         Visuals.Dispose();
         Glamourer.Dispose();
     }
@@ -97,6 +107,7 @@ public sealed class BridgeHub : IDisposable
         {
             Visuals.RemoveApplied();
             Moodles.RemoveAll();
+            NoBelly();
             return;
         }
         var save = engine.Save;
@@ -104,6 +115,7 @@ public sealed class BridgeHub : IDisposable
             settings.TierVisualsEnabled ? TierVisualPlan.Wanted(save, settings.RemoveVisualWhilePaused) : null,
             // The belly from the Pregnancy settings applies on its own; trimester visuals only while tier visuals are on.
             PregnancyVisualPlan.Wanted(save, now, settings.RemoveVisualWhilePaused, settings.TierVisualsEnabled));
+        UpdateBelly(now, save);
 
         if (!settings.MoodlesEnabled) return;
         if (!leftoversCleared && Plugin.ObjectTable.LocalPlayer is not null)
@@ -115,14 +127,34 @@ public sealed class BridgeHub : IDisposable
         var input = MoodlesPlan.WithPregnancy(new MoodlesInput(
             save.Setup is not null && !save.Hidden,
             save.Arousal,
-            engine.LayersWorn,
+            engine.IsMarked,
             engine.IsVerified,
             engine.Status.Watchers,
             partner is not null && engine.Bonds.PaysWith(partner.Key),
             Arousal.InRefractory(save, now),
             Progression.IsFading(save, now),
             Dripping: engine.DrippingHoles), save.Pregnancy, now);
-        Moodles.Update(MoodlesPlan.Plan(input), selfKey, save.Arousal, engine.LayersWorn, input.Father);
+        Moodles.Update(MoodlesPlan.Plan(input), selfKey, save.Arousal, input.Father);
+    }
+
+    /// The growing belly is its own setting, and needs no other plugin: it's drawn on this character's bones.
+    private void UpdateBelly(DateTime now, CharacterSave save)
+    {
+        var amount = BellyOverride ?? (float)(BellyGrowth.Wanted(save, now, settings.GrowBelly, settings.RemoveVisualWhilePaused) * Math.Clamp(settings.BellySize, 0.5f, 1.5f));
+        if (amount <= 0 || Plugin.ObjectTable.LocalPlayer is not { } me)
+        {
+            NoBelly();
+            return;
+        }
+        BellyAmount = amount;
+        Belly.Set([new Game.BellyPose.Target(me.ObjectIndex, me.EntityId, amount)]);
+    }
+
+    private void NoBelly()
+    {
+        if (BellyAmount == 0 && !Belly.IsOn) return;
+        BellyAmount = 0;
+        Belly.Set([]);
     }
 
     /// The safeword, hiding, or turning toys off: every device stops now, without waiting for a tick.
@@ -166,6 +198,8 @@ public sealed class BridgeHub : IDisposable
         StopToysNow();
         Moodles.RemoveAll();
         Visuals.RemoveApplied();
+        BellyOverride = null;
+        NoBelly();
         leftoversCleared = false;
     }
 }

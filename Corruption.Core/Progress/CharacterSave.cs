@@ -84,13 +84,6 @@ public sealed class CharacterSave
     /// Solo climaxes with 3 or more watching. For Caught in the Act.
     public int CaughtInTheAct { get; set; }
 
-    /// Cummy version 5 has been connected for this character, so lick goals can be met.
-    public bool HadCummyV5 { get; set; }
-
-    /// Cummy version 6 has been connected for this character, so creampie goals and cravings can be met.
-    public bool HadCummyV6 { get; set; }
-
-    /// Slappy & Grabby has been in use as a climax effect for this character, so creampie goals and cravings can be met.
     public bool HadSlappy { get; set; }
 
     /// Times both holes dripped at once, and creampies refreshed while still dripping. For Both Ways and Seconds.
@@ -103,7 +96,7 @@ public sealed class CharacterSave
     /// Hashes of the partners who've creampied this character, for Well Bred. Hashes, so no names are kept.
     public HashSet<string> CreampiePartners { get; set; } = [];
 
-    /// Times Cummy showed every unblocked part layered, and the face at its top stage. For Head to Toe and Glazed.
+    /// For Head to Toe and Glazed, which are retired: kept so a character who earned them keeps them.
     public int HeadToToe { get; set; }
     public int Glazed { get; set; }
 

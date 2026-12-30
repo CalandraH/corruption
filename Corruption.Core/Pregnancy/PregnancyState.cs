@@ -24,6 +24,9 @@ public sealed class PregnancyState
     /// "Partners without Corruption can get me pregnant": a partner with no body tag counts as able to breed.
     public bool AllowUntaggedBreeders { get; set; }
 
+    /// "Anal creampies can get me pregnant": a creampie in the ass rolls for conception as one in the pussy does.
+    public bool AnalCanConceive { get; set; }
+
     /// Day 1 of the current cycle.
     public DateTime CycleStartUtc { get; set; }
 

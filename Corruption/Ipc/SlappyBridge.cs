@@ -25,6 +25,9 @@ public sealed class SlappyBridge
     /// Slappy is loaded, new enough and switched on.
     public bool IsAvailable { get; private set; }
 
+    /// Slappy has been looked for at least once, so "not there" can be believed.
+    public bool Checked { get; private set; }
+
     /// What works, for the UI.
     public string Status { get; private set; } = "Not installed";
 
@@ -45,6 +48,7 @@ public sealed class SlappyBridge
             var version = client.ApiVersion();
             var enabled = version >= MinimumApiVersion && client.IsEnabled();
             IsAvailable = enabled;
+            Checked = true;
             Status = version == 0 ? "Not installed"
                 : version < MinimumApiVersion ? $"Too old: its plugin API is version {version}, Corruption needs {MinimumApiVersion} or later"
                 : !enabled ? "Switched off in Slappy & Grabby"

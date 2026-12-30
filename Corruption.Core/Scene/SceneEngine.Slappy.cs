@@ -1,13 +1,5 @@
 namespace Corruption.Core;
 
-/// What shows a climax: Slappy & Grabby, Cummy, or both.
-public enum ClimaxEffect
-{
-    Slappy,
-    Cummy,
-    Both,
-}
-
 /// What Slappy's heart says, as bits, and how long Corruption waits for it.
 public static class SlappyRules
 {
@@ -40,6 +32,12 @@ public static class SlappyRules
     public static readonly ActEntry LinkAct = new() { ModDirectory = "slappy-link", ModName = "Slappy & Grabby link" };
 
     public static bool IsLinkAct(ActEntry act) => act.Key == LinkAct.Key;
+
+    /// After the character's own climax, fluid appearing on them within this long is taken to be their own.
+    public static readonly TimeSpan OwnFluidFor = TimeSpan.FromSeconds(15);
+
+    /// Fluid appearing within this long of a partner's credited climax is theirs, whatever else happened.
+    public static readonly TimeSpan PartnerFluidFor = TimeSpan.FromSeconds(30);
 
     /// Seconds a partner must have been linked inside with the character not filled before being filled counts as their
     /// climax. Slappy answers nothing for the first second it's asked, so a fill already there when a link starts, or
@@ -163,25 +161,18 @@ public sealed partial class SceneEngine
         return read.Count == 1 ? (read[0].Giver, read[0].Hole!) : null;
     }
 
-    /// Lands a climax read from Slappy in its hole, through the judge in use. A giver without a tag is taken to have a
-    /// penis, since they filled this character; one with a tag follows the usual anatomy rules.
+    /// Lands a climax read from Slappy in its hole. A giver without a tag is taken to have a penis, since they filled
+    /// this character; one with a tag follows the usual anatomy rules.
     private void LandFromSlappy(DateTime now, PeerRecord peer, string hole)
     {
-        if (!LayerOnPartnerClimax) return;
         var anatomy = BodyOf(peer)?.Anatomy ?? Anatomy.NotSet;
-        if (!LandingSpots.CanTake(hole, anatomy, save.Anatomy)) return;
-        var parts = host.AimParts(peer, anatomy) is { Count: > 0 } aimed ? aimed : Shuffled();
-        if (CreampieFor(now, peer, hole, parts)) return;
-        LayerSelfFor(peer, parts);
+        if (LandingSpots.CanTake(hole, anatomy, save.Anatomy)) CreampieFor(now, peer, hole);
     }
-
-    /// "Climax effects", from Settings.
-    public ClimaxEffect ClimaxEffect { get; set; } = ClimaxEffect.Slappy;
 
     /// "Start Slappy links in scenes", from Settings.
     public bool StartSlappyLinks { get; set; } = true;
 
-    /// Creampies Corruption judges itself can land in the pussy, or the ass, from Settings.
+    /// Creampies can land in the pussy, or the ass, from Settings.
     public bool TakePussyCreampies { get; set; } = true;
     public bool TakeAssCreampies { get; set; } = true;
 
@@ -190,21 +181,15 @@ public sealed partial class SceneEngine
 
     private readonly SlappyFill slappyFill = new();
 
-    /// Slappy is chosen and available.
-    public bool SlappyInUse => ClimaxEffect != ClimaxEffect.Cummy && slappyHeart is not null;
+    /// Slappy & Grabby is there. Without it nothing shows a climax, and no creampie is counted.
+    public bool SlappyInUse => slappyHeart is not null;
 
-    /// Cummy is chosen, or stands in for a Slappy that's chosen alone and isn't available.
-    public bool CummyInUse => ClimaxEffect != ClimaxEffect.Slappy || slappyHeart is null;
-
-    /// Slappy shows climaxes and Cummy isn't asked: Corruption judges creampies itself, and nothing is layered.
-    public bool SlappyOnly => SlappyInUse && !CummyInUse;
-
-    /// The holes Corruption counts as filled while it judges creampies itself.
-    public IReadOnlyCollection<string> SlappyFilledHoles => slappyFill.Holes;
-
-    /// The least stages the marked factor counts: a flat step while Slappy reports fluid on or in the character.
+    /// The stages the marked factor counts: a flat step while Slappy reports fluid on or in the character.
     private int SlappyMarkedStages
-        => SlappyInUse && (slappyHeart & (SlappyRules.Dirty | SlappyRules.Filled)) != 0 ? balance.SlappyMarkedStages : 0;
+        => (slappyHeart & (SlappyRules.Dirty | SlappyRules.Filled)) is > 0 ? balance.SlappyMarkedStages : 0;
+
+    /// Slappy reports fluid on the character.
+    public bool IsMarked => (slappyHeart & SlappyRules.Dirty) is > 0;
 
     /// Each sample: what having Slappy in use unlocks, and whether the player is still filled.
     private void NoteSlappy(DateTime now)
@@ -216,6 +201,34 @@ public sealed partial class SceneEngine
         }
         if (slappyHeart is { } heart) slappyFill.Update(now, (heart & SlappyRules.Filled) != 0);
         else slappyFill.Clear();
+        NotePainted(now);
+    }
+
+    /// Whether Slappy reported fluid on the character at the last sample. Null before the first one with Slappy there,
+    /// so fluid already on them when Slappy loads isn't counted.
+    private bool? wasMarked;
+
+    /// Slappy only says whether there is fluid on the character, never where, how much or whose. Going from clean to
+    /// marked in a scene with a partner is being painted by them, unless it follows the character's own climax and no
+    /// climax of the partner's. A second load while still marked changes nothing, so it isn't seen.
+    private void NotePainted(DateTime now)
+    {
+        if (slappyHeart is null)
+        {
+            wasMarked = null;
+            return;
+        }
+        var marked = IsMarked;
+        var appeared = wasMarked == false && marked;
+        wasMarked = marked;
+        if (!appeared || save.Setup is null || save.Paused || Exclusion != Exclusion.None) return;
+        if (lastTickPartner is not { } partner || (now - lastTickUtc).TotalSeconds > balance.PartnerClimaxRecencySeconds) return;
+        var theirs = lastClimaxCredit.TryGetValue(partner, out var credited) && now - credited <= SlappyRules.PartnerFluidFor;
+        var mine = lastOwnClimax is { } own && now - own <= SlappyRules.OwnFluidFor;
+        if (mine && !theirs) return;
+        goals.Record(GoalKind.LayersReceived);
+        Crave(now, CravingKind.Layer);
+        dirty = true;
     }
 
     private bool TakesCreampie(string hole) => hole == CreampieAim.Pussy ? TakePussyCreampies : TakeAssCreampies;

@@ -368,30 +368,10 @@ public class SlappySceneTests
     // ── Who judges ──────────────────────────────────────────────────────────
 
     [Fact]
-    public void WithCummyInUseCummyIsAsked()
-    {
-        var r = Inside();
-        r.Engine.ClimaxEffect = ClimaxEffect.Both;
-        r.Creampies = [];
-        r.Run(2);
-        Fill(r);
-        Assert.Equal([(Carol.Key, CreampieAim.Pussy)], r.Host.Creampies);
-    }
-
-    [Fact]
     public void ARefusedHoleIsCreditedWithoutACreampie()
     {
         var r = Inside();
         r.Engine.TakePussyCreampies = false;
-        Fill(r);
-        Assert.Equal((1, 0L), (Credits(r, Carol), Creampies(r)));
-    }
-
-    [Fact]
-    public void WithLayeringOffItIsCreditedAndNothingLands()
-    {
-        var r = Inside();
-        r.Engine.LayerOnPartnerClimax = false;
         Fill(r);
         Assert.Equal((1, 0L), (Credits(r, Carol), Creampies(r)));
     }
@@ -450,12 +430,24 @@ public class SlappySceneTests
     }
 
     [Fact]
-    public void AnAssCreampieNeverRolls()
+    public void AnAssCreampieDoesNotRollByDefault()
     {
         var r = Inside(CreampieAim.Ass, new FixedRandom(0.1));
         PregnancyBook.Enable(r.Save.Pregnancy, true, false, 5, r.Now);
         r.Save.Pregnancy.AllowUntaggedBreeders = true;
         Fill(r);
         Assert.False(PregnancyBook.IsPregnant(r.Save.Pregnancy));
+    }
+
+    [Fact]
+    public void AnAssCreampieRollsWithTheSettingOn()
+    {
+        var r = Inside(CreampieAim.Ass, new FixedRandom(0.1));
+        r.Save.Level = 50;
+        PregnancyBook.Enable(r.Save.Pregnancy, true, false, 5, r.Now);
+        r.Save.Pregnancy.AllowUntaggedBreeders = true;
+        r.Save.Pregnancy.AnalCanConceive = true;
+        Fill(r);
+        Assert.True(PregnancyBook.IsPregnant(r.Save.Pregnancy));
     }
 }

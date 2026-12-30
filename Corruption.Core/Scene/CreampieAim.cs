@@ -4,7 +4,7 @@ namespace Corruption.Core;
 /// anus, or their shaft gone in through it, read from both skeletons.
 public static class CreampieAim
 {
-    /// Cummy's hole names.
+    /// The holes' names, as saved and sent in tags.
     public const string Pussy = "pussy";
     public const string Ass = "ass";
 
@@ -46,6 +46,4 @@ public static class CreampieAim
         return ShotAim.HolePoints(receiverBones, [Pussy, Ass]).ToDictionary(h => h.Key, h => System.Numerics.Vector3.Distance(h.Value, tip));
     }
 
-    /// The Cummy part a hole's creampie steps up, and a lick there ends it.
-    public static string PartOf(string hole) => hole == Pussy ? CummyParts.Groin : CummyParts.Butt;
 }

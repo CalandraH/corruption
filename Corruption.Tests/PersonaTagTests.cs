@@ -153,9 +153,7 @@ public class PersonaTagTests
         PregnancyBook.Enable(r.Save.Pregnancy, true, false, 4, r.Now);
         r.BobBody = new BodyTag(BodyFlags.CanBreed, PregnancyStage.None, null);
         r.BobPersona = new PersonaTag(PersonaIds.Easygoing, partnerTrait is null ? [] : [partnerTrait]);
-        r.Host.Aim = ["gr", "st", "ll", "lr", "bt"];
-        // Cummy version 6, and their tip inside the pussy: only a pussy creampie can conceive.
-        r.Creampies = [];
+        // Their tip is inside the pussy.
         r.Host.InsideHole = CreampieAim.Pussy;
         r.Run(11);
         r.BobClimaxes();

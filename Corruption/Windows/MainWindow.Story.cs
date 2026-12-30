@@ -41,10 +41,10 @@ public sealed partial class MainWindow
                 (Duration(Stat(GoalKind.EdgedSeconds)), "edged at 100"));
 
             Section(FontAwesomeIcon.Tint, "Loads", Theme.VioletSoft,
-                (Stat(GoalKind.LayersReceived).ToString(), "loads taken"),
+                (Stat(GoalKind.LayersReceived).ToString(), "times painted"),
+                (Stat(GoalKind.Creampies).ToString(), "creampies taken"),
                 (Stat(GoalKind.Climaxes).ToString(), "loads given"),
-                (engine.LayersWorn.ToString(), "layers worn now"));
-            DrawLayeredNow();
+                (engine.DrippingHoles.Count.ToString(), "holes filled now"));
 
             Section(FontAwesomeIcon.Eye, "Watched", Theme.Violet,
                 (Duration(Stat(GoalKind.WatchedSeconds)), "watched"),
