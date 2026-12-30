@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Corruption.Mods;
@@ -11,6 +12,17 @@ namespace Corruption.Windows;
 /// The Acts page: folders and the mods that count.
 public sealed partial class MainWindow
 {
+    /// Why the bulk buttons wait: the list still shows what the folders held before a change.
+    private const string ListReadingHint = "The list is being read again. If it doesn't update, click Refresh.";
+
+    /// Of the listed mods that can count: how many are ticked, and how many aren't. Counted when the list is rebuilt.
+    private int rowsPicked;
+    private int rowsUnpicked;
+
+    /// What "Yes, untick" takes away: the ticked mods listed when "Untick all" was clicked. Null while nothing asks. Any
+    /// change to the list takes the question back, so it can't act on another list than the one it asked about.
+    private List<string>? untickTargets;
+
     private void DrawActs()
     {
         if (!penumbra.IsAvailable)
@@ -41,14 +53,24 @@ public sealed partial class MainWindow
 
         if (rowsVersion != acts.Version || rowsFilter != filter)
         {
+            // A question about the old list doesn't hold for the new one: a scan, a filter or any pick can change it.
+            untickTargets = null;
             rowsVersion = acts.Version;
             rowsFilter = filter;
+            var picked = acts.File.Mods.Select(p => p.ModDirectory).ToHashSet(StringComparer.OrdinalIgnoreCase);
             rows = acts.Mods
                 .Where(m => filter.Length == 0 || m.Name.Contains(filter, StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(m => acts.File.Find(m.Directory) is not null).ThenByDescending(acts.IsNew).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(m => picked.Contains(m.Directory)).ThenByDescending(acts.IsNew).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
                 .ToList();
             newCount = acts.Mods.Count(acts.IsNew);
+            rowsPicked = rows.Count(m => m.Countable > 0 && picked.Contains(m.Directory));
+            rowsUnpicked = rows.Count(m => m.Countable > 0) - rowsPicked;
         }
+
+        // Right after a folder change the list still shows the old folders, until their scan is in.
+        var listCurrent = acts.IsListCurrent;
+        if (!listCurrent) untickTargets = null;
+        DrawTickAll(listCurrent);
 
         if (acts.IsScanning)
         {
@@ -58,11 +80,11 @@ public sealed partial class MainWindow
         }
         if (newCount > 0)
         {
-            ImGui.SameLine();
-            Theme.Pill($"{newCount} new, not yet picked", Theme.Warning);
-            ImGui.SameLine();
+            Theme.NextPill($"{newCount} new, not yet picked", Theme.Warning);
+            Theme.SameLineOrWrap(ButtonWidth("Mark all seen"));
             if (ImGui.Button("Mark all seen")) acts.MarkAllSeen();
         }
+        DrawUntickAllConfirm();
 
         ImGui.BeginChild("##mods", Vector2.Zero);
         for (var index = 0; index < rows.Count; index++)
@@ -74,6 +96,55 @@ public sealed partial class MainWindow
         if (rows.Count == 0) Theme.MutedText(acts.File.Folders.Count == 0 ? "Tick a folder above to see its mods." : "No animation mods here.");
         ImGui.EndChild();
     }
+
+    /// Ticks or unticks every mod in the list at once, as the filter and the ticked folders narrow it. A mod that can't
+    /// count is left alone, as its greyed-out box is. Ticking needs no confirmation, since unticking takes it back. Both
+    /// wait while the list is out of date, so they never reach mods of a folder that was just unticked.
+    private void DrawTickAll(bool listCurrent)
+    {
+        if (rowsPicked + rowsUnpicked == 0) return;
+
+        Theme.SameLineOrWrap(ButtonWidth("Tick all"));
+        ImGui.BeginDisabled(!listCurrent || rowsUnpicked == 0);
+        if (ImGui.Button("Tick all")) acts.PickAll(rows);
+        ImGui.EndDisabled();
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip(listCurrent ? "Ticks every mod in the list below that can count." : ListReadingHint);
+
+        Theme.SameLineOrWrap(ButtonWidth("Untick all"));
+        ImGui.BeginDisabled(!listCurrent || rowsPicked == 0);
+        if (ImGui.Button("Untick all"))
+        {
+            var picked = acts.File.Mods.Select(p => p.ModDirectory).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            untickTargets = rows.Where(m => m.Countable > 0 && picked.Contains(m.Directory)).Select(m => m.Directory).ToList();
+        }
+        ImGui.EndDisabled();
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip(listCurrent ? "Unticks every mod in the list below that can count." : ListReadingHint);
+    }
+
+    /// Unticking asks first: it can take hundreds of picks, and every "Counts alone" on them, at once. It takes exactly
+    /// the mods it asked about.
+    private void DrawUntickAllConfirm()
+    {
+        if (untickTargets is not { Count: > 0 } targets)
+        {
+            untickTargets = null;
+            return;
+        }
+        ImGui.TextColored(Theme.Warning, targets.Count == 1
+            ? "Untick 1 mod? Its Counts alone tick goes too."
+            : $"Untick {targets.Count} mods? Their Counts alone ticks go too.");
+        if (Theme.DangerButton(FontAwesomeIcon.Times, "Yes, untick"))
+        {
+            acts.UnpickAll(targets);
+            untickTargets = null;
+        }
+        ImGui.SameLine();
+        if (ImGui.Button("Cancel##untickAll")) untickTargets = null;
+    }
+
+    private static float ButtonWidth(string text) => ImGui.CalcTextSize(text).X + (ImGui.GetStyle().FramePadding.X * 2);
 
     private static string CountsOf(ModRow mod)
         => mod.Countable == 1 ? "1 animation" : $"{mod.Countable} animations";
