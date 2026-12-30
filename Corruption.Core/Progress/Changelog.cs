@@ -9,7 +9,7 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
-        new("0.4.4.0",
+        new("0.4.3.1",
         [
             "Depth during Slappy links: the contact bar, strokes a minute and depth goals now work while a Slappy link is running, measured the way Slappy does, whatever the pose.",
             "Climaxes outside a link: when Slappy doesn't offer its climax heart, Corruption presses its Cum button instead, which is Squirt for a pussy. Before, nothing showed.",
