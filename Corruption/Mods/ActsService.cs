@@ -17,7 +17,7 @@ public sealed class ActsService
     private readonly PenumbraIpc penumbra;
     private readonly ModScanner scanner;
     private readonly string path;
-    private readonly HashSet<string> folderBaseline = new(StringComparer.OrdinalIgnoreCase);
+    private readonly FolderBaseline folderBaseline = new();
 
     private Task<List<ActCandidate>>? scanning;
     private bool rescanWanted;
@@ -96,6 +96,7 @@ public sealed class ActsService
 
         var wanted = folders.Where(m => File.IsInTickedFolder(m.Value.Folder))
             .Select(m => (m.Key, m.Value.Name, m.Value.Folder)).ToList();
+        folderBaseline.ScanStarted(File.Folders);
         scanning = Task.Run(() => scanner.Scan(root, wanted));
     }
 
@@ -106,31 +107,23 @@ public sealed class ActsService
             .Select(g => new ModRow(g.Key, g.First().ModName, g.First().Folder, g.Count(c => c.Pose is not null), g.Count(c => c.Pose is null)))
             .ToList();
 
-        // Everything in a folder the user just ticked is what they're looking at, not "new".
-        if (folderBaseline.Count > 0)
-        {
-            foreach (var mod in Mods)
-                if (folderBaseline.Any(f => InFolder(mod.Folder, f))) File.KnownMods.Add(mod.Directory);
-            folderBaseline.Clear();
-            Save();
-        }
+        // What this scan found in a folder the user just ticked is what they're looking at, not "new". A folder ticked or
+        // ticked again while this scan ran waits for the next one, which reads it. One unticked since is dropped.
+        if (folderBaseline.Applied(Mods.Select(m => (m.Directory, m.Folder)), File.KnownMods)) Save();
         Version++;
     }
-
-    private static bool InFolder(string folder, string ticked)
-        => folder.Equals(ticked, StringComparison.OrdinalIgnoreCase)
-        || (ticked.Length > 0 && folder.StartsWith(ticked + "/", StringComparison.OrdinalIgnoreCase));
 
     public void SetFolderTicked(string folder, bool ticked)
     {
         if (ticked)
         {
             if (!File.Folders.Contains(folder, StringComparer.OrdinalIgnoreCase)) File.Folders.Add(folder);
-            folderBaseline.Add(folder);
+            folderBaseline.Ticked(folder);
         }
         else
         {
             File.Folders.RemoveAll(f => f.Equals(folder, StringComparison.OrdinalIgnoreCase));
+            folderBaseline.Unticked(folder);
         }
         Save();
         rescanWanted = true;
