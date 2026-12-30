@@ -9,12 +9,16 @@ internal static class HelpLinks
     private const string IssuesUrl = "https://github.com/RaylaPetal/corruption/issues";
     private const string DiscordHandle = "raylapetal";
 
-    /// Title-bar clicks run outside the window's ID stack, so the click only arms this and Draw opens the popup.
+    /// The title-bar click only arms this, and Draw opens the popup in the same ID stack that then draws it.
     private static bool openRequested;
 
     public static void RequestOpen() => openRequested = true;
 
-    /// Called inside the window's Draw.
+    /// A click the popup didn't get to before the window closed doesn't open it the next time.
+    public static void DropRequest() => openRequested = false;
+
+    /// Called inside the window's Draw, or after the window while it's collapsed: a collapsed window skips its Draw but
+    /// still has its title-bar buttons.
     public static void Draw()
     {
         if (openRequested)

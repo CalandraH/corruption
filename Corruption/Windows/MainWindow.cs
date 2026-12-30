@@ -55,6 +55,7 @@ public sealed partial class MainWindow : Window
     private string rowsFilter = "";
     private List<ModRow> rows = [];
     private int newCount;
+    private bool helpDrawn;
 
     public MainWindow(Settings settings, Balance balance, SceneService scene, ActsService acts, PenumbraIpc penumbra,
         SimpleHeelsIpc heels, SlappyBridge slappy, BridgeHub bridges, PlateRenderer plateRenderer, ActDetector detector, RewardPopup popup)
@@ -95,6 +96,7 @@ public sealed partial class MainWindow : Window
         using var content = Theme.Content();
         fileDialog.Draw();
         HelpLinks.Draw();
+        helpDrawn = true;
         if (scene.Engine is not { } engine)
         {
             Theme.MutedText("Log in to a character to use this.");
@@ -138,6 +140,20 @@ public sealed partial class MainWindow : Window
         ImGui.EndChild();
         DrawFooter(integrations);
     }
+
+    /// A collapsed window skips Draw, so its help popup is drawn here, after the window, with the spacing it has inside
+    /// it. An expanded window keeps it in Draw: a popup from inside the window keeps the window focused, so Esc closes it.
+    public override void PostDraw()
+    {
+        if (!helpDrawn)
+        {
+            using var content = Theme.Content();
+            HelpLinks.Draw();
+        }
+        helpDrawn = false;
+    }
+
+    public override void OnClose() => HelpLinks.DropRequest();
 
     /// What a Lalafell sees instead of everything else. Their progress is kept, so they can still back it up.
     private void DrawExcluded(SceneEngine engine)
