@@ -93,8 +93,11 @@ public sealed class ActsService
         if (string.IsNullOrEmpty(root) || list is null) return;
 
         var folders = new Dictionary<string, (string Name, string Folder)>();
+        // A mod whose place Penumbra can't give right now is left out until a later scan, rather than listed in a folder
+        // it isn't in, where Tick all or Untick all there would change it.
         foreach (var (directory, name) in list)
-            folders[directory] = (name, ActsFile.FolderOf(penumbra.TryGetModPath(directory, name) ?? name));
+            if (penumbra.TryGetModPath(directory, name) is { } modPath)
+                folders[directory] = (name, ActsFile.FolderOf(modPath));
 
         var all = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (_, folder) in folders.Values)
