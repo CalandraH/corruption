@@ -9,6 +9,13 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
+        new("0.4.3.5",
+        [
+            "Visuals can be combined: each tier, each trimester and the pregnancy belly can now be one Glamourer design plus any number of Penumbra mods, all on together, each mod with its own options. In the picker, click a mod to add it and click it again to take it off. What you had chosen before is kept.",
+            "Acts: \"Tick all\" and \"Untick all\" buttons next to Refresh change every mod in the list at once, as the filter narrows it. Unticking asks first, since \"Counts alone\" goes with it. Thanks to CalandraH.",
+            "Acts: ticking a folder while the mods are still being read no longer lists all its mods as \"new, not yet picked\". Thanks to CalandraH.",
+            "The HUD's menu button now closes the main window as well as opening it, and the ? help menu opens from a collapsed main window. Thanks to CalandraH.",
+        ]),
         new("0.4.3.4",
         [
             "Cummy is back, as a choice: Settings > Integration picks Slappy & Grabby or Cummy, one or the other and never both. It starts on Slappy & Grabby; if you'd rather keep Cummy, choose it there. The one you don't choose isn't asked for anything, even when it's installed.",

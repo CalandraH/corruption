@@ -75,7 +75,7 @@ Your animations don't need to match. Each of you just plays something from your 
 - **Solo play:** mark mods to count alone, at a reduced rate for a limited time each day.
 - **Moon events:** Full Moon and New Moon follow Eorzea's moon and boost arousal or Sins.
 - **Toys:** connect through [Intiface Central](https://intiface.com/central/) and they follow your arousal or your movement.
-- **Moodles** and **tier looks** through Glamourer or Penumbra.
+- **Moodles** and **tier looks**: each tier, trimester and the pregnancy belly can be one Glamourer design plus any number of Penumbra mods.
 - **Nameplate text** that shows your tier and arousal to synced players.
 
 ---

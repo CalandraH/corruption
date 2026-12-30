@@ -253,15 +253,15 @@ public sealed partial class MainWindow
         var slot = new VisualSlot(p.Visuals, PregnancyVisualPlan.BellyKey, "Belly", Theme.Pink);
         p.Visuals.TryGetValue(slot.Key, out var choice);
         ImGui.SameLine();
-        Theme.MutedWrapped(choice is null ? "Nothing" : $"{(choice.Kind == VisualKind.Glamourer ? "Design" : "Mod")}: {choice.Name}{OptionsText(choice)}");
-        Theme.MutedWrapped("On for the whole pregnancy once it's confirmed, and off at the birth. While tier visuals are on, a trimester's own visual there goes on instead during that trimester. Synced players see it like any other change to your look.");
+        Theme.MutedWrapped(VisualSet.Describe(choice));
+        Theme.MutedWrapped("One Glamourer design and any number of Penumbra mods, all on together for the whole pregnancy once it's confirmed, and off at the birth. While tier visuals are on, a trimester's own visual there goes on instead during that trimester. Synced players see it like any other change to your look.");
 
         ImGui.PushID("belly");
         if (Theme.Choice("bellyKind", VisualKindNames, ref bellyKind)) bellyFilter = "";
         switch (bellyKind)
         {
             case 0:
-                if (choice is not null && ImGui.Button("Clear the belly")) SetVisual(slot, null);
+                if (choice is not null && ImGui.Button("Clear everything chosen for the belly")) SetVisual(slot, null);
                 break;
             case 1:
                 DrawDesignPicker(slot, ref bellyFilter);

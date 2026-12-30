@@ -14,7 +14,7 @@ namespace Corruption.Windows;
 /// Status and timers, prestige, bonds and the bridges.
 public sealed partial class MainWindow
 {
-    private static readonly string[] VisualKindNames = ["Nothing", "Glamourer design", "Penumbra mod"];
+    private static readonly string[] VisualKindNames = ["Clear", "Glamourer design", "Penumbra mods"];
     private static readonly Tier[] VisualTiers = Enum.GetValues<Tier>().Where(t => t != Tier.Pure).ToArray();
 
     private bool confirmingPrestige;
@@ -274,7 +274,7 @@ public sealed partial class MainWindow
                 slot.Store.TryGetValue(slot.Key, out var choice);
                 ImGui.TextColored(slot.Color, slot.Label);
                 ImGui.SameLine(150 * Scale);
-                Theme.MutedWrapped(choice is null ? "Nothing" : $"{(choice.Kind == VisualKind.Glamourer ? "Design" : "Mod")}: {choice.Name}{OptionsText(choice)}");
+                Theme.MutedWrapped(VisualSet.Describe(choice));
             }
             if (save.Pregnancy.Enabled && save.Pregnancy.CanCarry)
                 Theme.MutedWrapped("A trimester's visual goes on over your tier's while you're in that trimester, in place of the pregnancy belly from the Pregnancy settings, and comes off at the birth.");
@@ -289,8 +289,9 @@ public sealed partial class MainWindow
             switch (visualKind)
             {
                 case 0:
-                    if (editing.Store.ContainsKey(editing.Key) && ImGui.Button($"Clear {editing.Label}'s visual"))
+                    if (editing.Store.ContainsKey(editing.Key) && ImGui.Button($"Clear everything chosen for {editing.Label}"))
                         SetVisual(editing, null);
+                    Theme.MutedWrapped("Each visual can be one Glamourer design and any number of Penumbra mods, all on together.");
                     break;
                 case 1:
                     DrawDesignPicker(editing, ref visualFilter);
@@ -301,9 +302,6 @@ public sealed partial class MainWindow
             }
         });
     }
-
-    private static string OptionsText(TierVisual visual)
-        => visual.Options.Count == 0 ? "" : $" ({string.Join(", ", visual.Options.Values)})";
 
     /// Somewhere a visual can be chosen: a tier, or a trimester.
     private sealed record VisualSlot(Dictionary<string, TierVisual> Store, string Key, string Label, Vector4 Color);
@@ -324,6 +322,8 @@ public sealed partial class MainWindow
         scene.SaveProgress();
     }
 
+    /// One design at a time: picking another replaces it, and picking the chosen one again takes it off. The slot's
+    /// mods stay.
     private void DrawDesignPicker(VisualSlot slot, ref string filter)
     {
         if (!bridges.Glamourer.IsAvailable)
@@ -331,20 +331,26 @@ public sealed partial class MainWindow
             ImGui.TextColored(Theme.Warning, "Glamourer isn't available. Saved choices are kept for when it's back.");
             return;
         }
+        slot.Store.TryGetValue(slot.Key, out var set);
+        var current = VisualSet.Design(set);
+        Theme.MutedWrapped(current is null
+            ? "Pick one design. It goes on together with any mods chosen for this visual."
+            : $"On: {current.Name}. Click it again to take it off; your mods for this visual stay.");
         ImGui.SetNextItemWidth(220 * Scale);
         ImGui.InputTextWithHint("##designFilter", "Search designs", ref filter, 64);
-        slot.Store.TryGetValue(slot.Key, out var current);
         if (!ImGui.BeginListBox("##designs", new Vector2(-1, 140 * Scale))) return;
         foreach (var design in bridges.Glamourer.Designs())
         {
             if (filter.Length > 0 && !design.Path.Contains(filter, StringComparison.OrdinalIgnoreCase)) continue;
-            var selected = current is { Kind: VisualKind.Glamourer } && current.DesignId == design.Id;
+            var selected = current is not null && current.DesignId == design.Id;
             if (ImGui.Selectable($"{design.Path}##{design.Id}", selected))
-                SetVisual(slot, new TierVisual { Kind = VisualKind.Glamourer, DesignId = design.Id, Name = design.Name });
+                SetVisual(slot, VisualSet.WithDesign(set, selected ? null : new TierVisual { Kind = VisualKind.Glamourer, DesignId = design.Id, Name = design.Name }));
         }
         ImGui.EndListBox();
     }
 
+    /// Any number of mods: clicking one adds it, and clicking a chosen one takes it off. Each chosen mod has its own
+    /// options below the list. The slot's design stays.
     private void DrawModPicker(VisualSlot slot, ref string filter)
     {
         if (!penumbra.IsAvailable)
@@ -358,52 +364,72 @@ public sealed partial class MainWindow
             modListRead = DateTime.UtcNow;
         }
 
-        slot.Store.TryGetValue(slot.Key, out var current);
+        slot.Store.TryGetValue(slot.Key, out var set);
+        var chosen = VisualSet.Mods(set);
+        Theme.MutedWrapped("Click a mod to add it, and a chosen one to take it off. You can choose several, and they go on together with the design.");
         ImGui.SetNextItemWidth(220 * Scale);
         ImGui.InputTextWithHint("##modFilter", "Search mods", ref filter, 64);
+        var changed = false;
         if (ImGui.BeginListBox("##mods", new Vector2(-1, 140 * Scale)))
         {
             foreach (var (directory, name) in modList.OrderBy(m => m.Value, StringComparer.OrdinalIgnoreCase))
             {
                 if (filter.Length > 0 && !name.Contains(filter, StringComparison.OrdinalIgnoreCase)) continue;
-                var selected = current is { Kind: VisualKind.Penumbra } && current.ModDirectory == directory;
-                if (ImGui.Selectable($"{name}##{directory}", selected))
-                    SetVisual(slot, new TierVisual { Kind = VisualKind.Penumbra, ModDirectory = directory, Name = name });
+                var selected = chosen.Any(m => m.ModDirectory == directory);
+                if (!ImGui.Selectable($"{name}##{directory}", selected)) continue;
+                SetVisual(slot, selected
+                    ? VisualSet.WithoutMod(set, directory)
+                    : VisualSet.WithMod(set, new TierVisual { Kind = VisualKind.Penumbra, ModDirectory = directory, Name = name }));
+                changed = true;
+                break;
             }
             ImGui.EndListBox();
         }
+        // The set just changed: what's below would draw the old one, so it waits for the next frame.
+        if (changed) return;
 
-        if (current is not { Kind: VisualKind.Penumbra } chosen || penumbra.TryGetGroups(chosen.ModDirectory) is not { } groups) return;
+        foreach (var mod in chosen)
+        {
+            ImGui.PushID(mod.ModDirectory);
+            ImGuiHelpers.ScaledDummy(2f);
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextColored(slot.Color, mod.Name);
+            ImGui.SameLine();
+            var removed = ImGui.SmallButton("Remove");
+            if (removed) SetVisual(slot, VisualSet.WithoutMod(set, mod.ModDirectory));
+            else DrawModOptions(slot, set, mod);
+            ImGui.PopID();
+            if (removed) return;
+        }
+    }
+
+    /// One chosen mod's option groups.
+    private void DrawModOptions(VisualSlot slot, TierVisual? set, TierVisual mod)
+    {
+        if (penumbra.TryGetGroups(mod.ModDirectory) is not { } groups) return;
         if (groups.Count == 0) Theme.MutedText("This mod has no options: it's simply turned on.");
         foreach (var (group, options) in groups)
         {
             if (options.Length == 0) continue;
-            chosen.Options.TryGetValue(group, out var picked);
+            mod.Options.TryGetValue(group, out var picked);
             ImGui.SetNextItemWidth(220 * Scale);
             if (!ImGui.BeginCombo(group, picked ?? "(as it is now)")) continue;
             if (ImGui.Selectable("(as it is now)", picked is null))
             {
-                var copy = Copy(chosen);
+                var copy = VisualSet.Alone(mod);
                 copy.Options.Remove(group);
-                SetVisual(slot, copy);
+                SetVisual(slot, VisualSet.WithMod(set, copy));
             }
             foreach (var option in options)
             {
                 if (!ImGui.Selectable(option, option == picked)) continue;
-                var copy = Copy(chosen);
+                var copy = VisualSet.Alone(mod);
                 copy.Options[group] = option;
-                SetVisual(slot, copy);
+                SetVisual(slot, VisualSet.WithMod(set, copy));
             }
             ImGui.EndCombo();
         }
     }
-
-    /// A new object, so the service sees the choice change and applies it again.
-    private static TierVisual Copy(TierVisual visual) => new()
-    {
-        Kind = visual.Kind, DesignId = visual.DesignId, ModDirectory = visual.ModDirectory, Name = visual.Name,
-        Options = new Dictionary<string, string>(visual.Options),
-    };
 
     private static readonly string[] AnatomyNames = ["Not set", "Penis", "Vagina", "Both"];
 
