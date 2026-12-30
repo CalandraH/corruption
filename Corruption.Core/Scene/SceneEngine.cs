@@ -64,6 +64,20 @@ public interface IEngineHost
     /// The parts a Cummy partner is last known to block, or null when they aren't a Cummy partner.
     IReadOnlyCollection<string>? PartnerBlocks(PeerRecord partner);
 
+    /// The hole ("pussy", "ass") of the one Slappy link running from <paramref name="giver"/> into the local character.
+    /// Null with no such link, one into each hole, or Slappy not available.
+    string? SlappyLinkHole(PeerRecord giver) => null;
+
+    /// Presses the local character's Slappy climax heart, for a climax Corruption fired. Nothing comes back.
+    void SlappyClimax() { }
+
+    /// Asks Slappy for a link from the local character into that hole of a partner. Empty when it started or the
+    /// partner was asked, null when that link was already going by the player's own hand, otherwise why not.
+    string? SlappyStartLink(PeerRecord partner, string hole) => "Slappy & Grabby isn't loaded.";
+
+    /// Ends that link. False when it wasn't going.
+    bool SlappyEndLink(PeerRecord partner, string hole) => false;
+
     void Notify(string text);
 
     /// The Dalamud log only, never chat: for things the player mustn't see, such as a secret conception roll.
@@ -103,11 +117,12 @@ public readonly record struct VisiblePlayer(PeerRecord Player, double Distance, 
 /// <param name="Creampies">From Cummy version 6: seconds left per dripping hole ("pussy", "ass"). Null below it.</param>
 /// <param name="Contact">What this character and their scene partner are doing with each other.</param>
 /// <param name="Exclusion">Whether the local character is left out. Excluded players never get into Visible.</param>
+/// <param name="SlappyHeart">What Slappy's heart can do now, as <see cref="SlappyRules"/> bits. Null while Slappy isn't available.</param>
 public readonly record struct SceneSample(ActEntry? OwnAct, PoseKey? OwnPose, Vector3 OwnPosition, IReadOnlyList<VisiblePlayer> Visible, int Watchers = 0,
     int LayersWorn = 0, string? SelfKey = null, ActEntry? Excluded = null, IReadOnlyDictionary<string, int>? Stages = null,
     IReadOnlyCollection<string>? Blocked = null, IReadOnlyDictionary<string, int>? PartSizes = null,
     IReadOnlyDictionary<string, int>? Creampies = null, Exclusion Exclusion = Exclusion.None,
-    ContactState Contact = default);
+    ContactState Contact = default, int? SlappyHeart = null);
 
 public enum SceneState { Idle, Waiting, Earning, Paused }
 
@@ -309,7 +324,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         if (save.Setup is not null)
         {
             UpdatePregnancy(now);
-            if (CravingBook.Roll(save.Pregnancy, now, save.Goals.Seed, Bonds.HasFormedBond, save.HadCummyV6) is { } craving)
+            if (CravingBook.Roll(save.Pregnancy, now, save.Goals.Seed, Bonds.HasFormedBond, save.HadCummyV6 || save.HadSlappy) is { } craving)
                 host.Notify(save.Pregnancy.Unsatisfied
                     ? $"Today you crave: {CravingBook.Describe(craving).ToLowerInvariant()}. You're still unsatisfied from yesterday."
                     : $"Today you crave: {CravingBook.Describe(craving).ToLowerInvariant()}.");
@@ -327,8 +342,10 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         blocked = sample.Blocked;
         partSizes = sample.PartSizes;
         creampies = sample.Creampies;
+        slappyHeart = sample.SlappyHeart;
         NoteCummyStages();
         NoteCreampies();
+        NoteSlappy(now);
         ItemBook.Expire(save, now);
 
         ReadTags(now, sample.Visible);
@@ -408,6 +425,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         {
             save.LongestSceneSeconds = Math.Max(save.LongestSceneSeconds, (lastPassUtc - sceneStarted.Value).TotalSeconds);
             sceneStarted = null;
+            EndLinks();
             EndTally();
             host.SaveProgress();
             dirty = false;
@@ -421,6 +439,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         // A failed second voids the tick, and its contact with it. Alone there's nobody to be in contact with.
         if (verified && !solo) contactTally.Add(sample.Contact);
         else contactTally.Reset();
+        if (verified && partner is not null) UpdateLinks(partner);
         if (ticker.Sample(now, verified, solo ? SoloRules.TickerKey : partner?.Key, sample.OwnAct?.Key, balance.TickSeconds))
             AwardTick(now, sample.OwnAct!, partner, fatigue);
 
@@ -466,6 +485,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         finish.Reset();
         heldClimax = false;
         ReadTags(now, []);
+        EndLinks();
         if (sceneStarted is not null)
         {
             sceneStarted = null;
@@ -699,8 +719,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
                 Persona = PersonaTickFactor(partner, title),
                 // Cummy version 5 knows each part, so the marked factor can weigh the face and a full coat.
                 Marked = stages is not null
-                    ? Progression.WeightedMarkedFactor(stages, blocked ?? [], balance, title, DrippingHoles.Count)
-                    : Progression.MarkedFactor(layersWorn, balance, title.MarkedCap, title.MarkedPerLayer),
+                    ? Progression.WeightedMarkedFactor(stages, blocked ?? [], balance, title, DrippingHoles.Count, SlappyMarkedStages)
+                    : Progression.MarkedFactor(layersWorn, balance, title.MarkedCap, title.MarkedPerLayer, SlappyMarkedStages),
                 Solo = partner is null ? SoloRules.TickXp * title.SoloTickXp : 1,
                 Indulgence = Indulgences.Factor(save.IndulgenceRank),
             };
@@ -778,6 +798,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     {
         var aimed = soloAim ?? SelfAimOrder(save.Anatomy, host.AimSelf(save.Anatomy));
         soloAim = null;
+        // With Slappy only, Cummy isn't asked for anything.
+        if (SlappyOnly) return;
         if (!LayerSelfWhenAlone || selfKey is not { } key || key.IndexOf('@') is not (> 0 and var at)) return;
         var self = new PeerRecord { Name = key[..at], World = key[(at + 1)..] };
         IEnumerable<string> order = picked is null ? aimed : [picked, .. aimed.Where(p => p != picked)];
@@ -983,6 +1005,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         // The partner's own client layers them when it credits this climax, so nothing is sent from here. Alone, this
         // client layers its own character.
         host.Notify("You climaxed.");
+        // Slappy shows it. Nothing here waits for it or hears back.
+        if (SlappyInUse) host.SlappyClimax();
         if (partner is not null) CheckTogether(now, partner);
         OpenPicker(now, partner);
         // Aftercare: with Cummy version 5, the partner can be licked clean for a while.
@@ -1350,7 +1374,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         if (partner is null)
         {
             soloAim = SelfAimOrder(save.Anatomy, host.AimSelf(save.Anatomy));
-            if (!ChooseLanding || !LayerSelfWhenAlone)
+            // With Slappy only there's nothing to choose alone: Slappy lands it where the body is.
+            if (SlappyOnly || !ChooseLanding || !LayerSelfWhenAlone)
             {
                 picker.Reset();
                 LayerSelfAlone(null);
@@ -1363,6 +1388,16 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             return;
         }
         var spots = partner is null ? CummyParts.All : LandingSpots.Offered(save.Anatomy, host.HasPenisBones(), BodyOf(partner));
+        if (SlappyOnly)
+        {
+            // Slappy can't be aimed at a part, so only inside is a choice. With none, the climax lands by itself.
+            spots = LandingSpots.InsideOnly(spots);
+            if (spots.Count == 0)
+            {
+                picker.Skip(now, partner, ownClimaxCount);
+                return;
+            }
+        }
         picker.Start(now, new LandingPick(partner, ownClimaxCount, spots, now + ClimaxPicker.OpenFor));
     }
 
@@ -1371,7 +1406,12 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     private void ExpectLanding(DateTime now, PeerRecord peer)
     {
         var body = BodyOf(peer);
-        var hole = body is not null && creampies is not null ? host.InsideOf(peer, body.Value.Anatomy, save.Anatomy) ?? ForcedHole(body.Value) : null;
+        // Inside needs a judge: Cummy from version 6, or Corruption itself with Slappy only. A Slappy link from them into
+        // this character is already showing where they are, so it comes before the bones.
+        var canInside = body is not null && (SlappyOnly || creampies is not null);
+        var linked = canInside && SlappyInUse && host.SlappyLinkHole(peer) is { } link
+            && LandingSpots.CanTake(link, body!.Value.Anatomy, save.Anatomy) ? link : null;
+        var hole = canInside ? linked ?? host.InsideOf(peer, body!.Value.Anatomy, save.Anatomy) ?? ForcedHole(body.Value) : null;
         var parts = host.AimParts(peer, body?.Anatomy ?? Anatomy.NotSet) is { Count: > 0 } aimed ? aimed : null;
         var count = tags.TryGetValue(peer.Key, out var tag) ? tag.ClimaxCount : 0;
         if (landingWait.Expect(now, peer, count, new Landing(hole, parts, FullBodyDue(now), body)) is { } older) Land(now, older);
@@ -1414,10 +1454,20 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     /// conception. Full Body never applies to an inside climax, and its window keeps its climaxes.
     private bool CreampieFor(DateTime now, PeerRecord peer, string hole, IReadOnlyList<string> parts)
     {
-        if (creampies is null) return false;
-        sentCreampies[(peer.Key, hole)] = now;
-        var outcome = host.CreampieSelf(peer, hole);
-        if (outcome == "blocked") return false;
+        string? outcome;
+        if (SlappyOnly)
+        {
+            // Corruption is the judge: Cummy isn't asked, so its blocks don't apply and the player's own choices do.
+            if (!TakesCreampie(hole)) return false;
+            outcome = slappyFill.Creampie(now, hole);
+        }
+        else
+        {
+            if (creampies is null) return false;
+            sentCreampies[(peer.Key, hole)] = now;
+            outcome = host.CreampieSelf(peer, hole);
+            if (outcome == "blocked") return false;
+        }
         // Blacklisted, an unknown hole, no character, or Cummy unusable: nothing lands, and the credit still stands.
         if (outcome is not ("creampied" or "refreshed")) return true;
 
@@ -1444,6 +1494,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     /// One aimed outside layer from a partner, leaving out <paramref name="except"/>. True when one landed.
     private bool LayerOutside(PeerRecord peer, IReadOnlyList<string> parts, IReadOnlyCollection<string> except)
     {
+        if (SlappyOnly) return false;
         foreach (var part in Unblocked(parts).Where(p => !except.Contains(p)))
         {
             var outcome = host.LayerSelf(peer, part);
@@ -1471,6 +1522,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     /// Random only when the bones can't be read. An outside shot never leads to conception, wherever it lands.
     private void LayerSelfFor(PeerRecord peer, IReadOnlyList<string> parts, bool fullBody = false)
     {
+        // With Slappy only nothing is layered: no layer XP, no Full Body, and the group window keeps its climaxes.
+        if (SlappyOnly) return;
         // A group's third climax in a minute coats every unblocked part one stage. Anything but a landed layer falls back
         // to the usual aim.
         if (fullBody && host.LayerSelf(peer, CummyParts.FullBody) is "layered" or "advanced")
@@ -1831,6 +1884,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         heldClimax = false;
         picker.Reset();
         landingWait.Clear();
+        EndLinks();
         Status = Status with { State = SceneState.Paused, Failure = SceneFailure.Paused };
         host.Notify("Paused: scene XP and arousal have stopped. /corr resume to continue.");
         host.SaveProgress();

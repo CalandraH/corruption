@@ -9,6 +9,13 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
+        new("0.4.2.0",
+        [
+            "Slappy & Grabby: Corruption can now show your climaxes through it. When your climax fires, your Slappy heart is pressed, and while you're inside a scene partner Corruption starts a Slappy link there, if they're a Slappy pair of yours and allow it. Climaxes you start in Slappy itself don't count in Corruption.",
+            "Climax effects: a new setting chooses Slappy & Grabby, Cummy or both. It starts on Slappy, and uses Cummy as before while Slappy isn't installed. With Slappy alone nothing is layered, so there's no layer XP, Full Body or Cum Magnet layer, and the picker only offers inside. Choose Both or Cummy in Settings > Climax effects to keep them.",
+            "Creampies with Slappy alone: Corruption decides them itself, from a Slappy link or from your bodies, with the same XP, goals, cravings and chance of conceiving. The creampie blocks you set in Cummy don't apply then. To refuse a hole, turn it off under \"Take creampies in\" in Settings > Climax effects.",
+            "Marked: while Slappy shows fluid on or in you, you get a flat +9% scene XP, or your Cummy layers' bonus when that's higher.",
+        ]),
         new("0.4.1.0",
         [
             "Bonds: you can now be bonded with up to 3 players at once. Each bond levels with your time together, and its quirks only apply with that partner. Your current bond keeps its level. A partner on an older version only sees your first bond, so if they're not your first, their Corruption ends the bond: they need this version too.",

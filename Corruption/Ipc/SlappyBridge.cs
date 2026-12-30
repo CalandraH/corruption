@@ -1,0 +1,112 @@
+using System;
+using System.Linq;
+using Corruption.Core;
+
+namespace Corruption.Ipc;
+
+/// Corruption's view of Slappy & Grabby: whether it's there, what its heart can do, pressing the heart for a climax
+/// Corruption fired, and the links between the local player and a partner. Slappy never says a climax happened, so
+/// nothing here feeds back into what Corruption pays. Framework thread only: Slappy answers other threads with nothing.
+public sealed class SlappyBridge
+{
+    private const int MinimumApiVersion = 2;
+    private static readonly TimeSpan PollEvery = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan PressRetryEvery = TimeSpan.FromMilliseconds(250);
+
+    /// How long a press keeps trying while Slappy doesn't offer the heart yet.
+    private static readonly TimeSpan PressFor = TimeSpan.FromSeconds(3);
+
+    private readonly SlappyIpc client = new(Plugin.PluginInterface);
+    private DateTime nextPoll = DateTime.MinValue;
+    private DateTime pressUntil = DateTime.MinValue;
+    private DateTime nextPress = DateTime.MinValue;
+    private int heart;
+
+    /// Slappy is loaded, new enough and switched on.
+    public bool IsAvailable { get; private set; }
+
+    /// What works, for the UI.
+    public string Status { get; private set; } = "Not installed";
+
+    /// Why Slappy last refused a link, until one starts. Null for none.
+    public string? LastRefusal { get; private set; }
+
+    /// What the heart can do now, as <see cref="SlappyRules"/> bits. Null while Slappy isn't available. Only read while
+    /// <c>active</c> was last passed to <see cref="Update"/>; otherwise 0.
+    public int? Heart => IsAvailable ? heart : null;
+
+    /// Every frame. <paramref name="active"/>: a scene is running, or something from one still depends on the heart.
+    /// Slappy only works the heart out while it's asked every few seconds, so it's asked once a second while it matters.
+    public void Update(DateTime now, bool active)
+    {
+        if (now >= nextPoll)
+        {
+            nextPoll = now + PollEvery;
+            var version = client.ApiVersion();
+            var enabled = version >= MinimumApiVersion && client.IsEnabled();
+            IsAvailable = enabled;
+            Status = version == 0 ? "Not installed"
+                : version < MinimumApiVersion ? $"Too old: its plugin API is version {version}, Corruption needs {MinimumApiVersion} or later"
+                : !enabled ? "Switched off in Slappy & Grabby"
+                : client.LinksOn() ? "Connected"
+                : "Connected. DPS is switched off in Slappy & Grabby, so links can't start";
+            heart = enabled && (active || now < pressUntil) ? client.HeartState() : 0;
+            if (!enabled) LastRefusal = null;
+        }
+        if (now < pressUntil && now >= nextPress) TryPress(now);
+    }
+
+    /// Presses the climax heart for a climax Corruption fired. While Slappy doesn't offer it yet, such as in its wait
+    /// after the last climax, this keeps trying for a few seconds and then gives up.
+    public void PressClimax(DateTime now)
+    {
+        if (!IsAvailable) return;
+        pressUntil = now + PressFor;
+        TryPress(now);
+    }
+
+    private void TryPress(DateTime now)
+    {
+        nextPress = now + PressRetryEvery;
+        if ((client.HeartState() & SlappyRules.CanClimax) == 0 || !client.PressClimax()) return;
+        pressUntil = DateTime.MinValue;
+        Plugin.Log.Debug("Slappy: pressed the climax heart.");
+    }
+
+    /// The safeword: nothing more is pressed.
+    public void CancelPress() => pressUntil = DateTime.MinValue;
+
+    private static int? SpotOf(string hole) => hole switch
+    {
+        CreampieAim.Pussy => SlappyIpc.SpotPussy,
+        CreampieAim.Ass => SlappyIpc.SpotAnus,
+        _ => null,
+    };
+
+    /// The hole of the one link from that actor into the local player's pussy or ass. Null with none, or one into each.
+    public string? LinkHole(int giver, int me)
+    {
+        if (!IsAvailable) return null;
+        var spots = client.Links()
+            .Where(l => l.Giver == giver && l.Receiver == me && l.Spot is SlappyIpc.SpotPussy or SlappyIpc.SpotAnus)
+            .Select(l => l.Spot).Distinct().ToList();
+        return spots.Count != 1 ? null : spots[0] == SlappyIpc.SpotPussy ? CreampieAim.Pussy : CreampieAim.Ass;
+    }
+
+    /// Asks for a link from the local player into that hole of a partner. Empty when it started or the partner was
+    /// asked, null when that link was already going, otherwise why not.
+    public string? StartLink(int partner, int me, string hole)
+    {
+        if (SpotOf(hole) is not { } spot) return "Slappy & Grabby has no link for that.";
+        if (!IsAvailable) return SlappyIpc.Unavailable;
+        if (client.Links().Any(l => l.Giver == me && l.Receiver == partner && l.Spot == spot)) return null;
+        var reply = client.StartLink(partner, spot, receive: false, ask: false);
+        LastRefusal = reply.Length > 0 ? reply : null;
+        Plugin.Log.Debug($"Slappy: link into {hole} of actor {partner}: {(reply.Length > 0 ? reply : "started or asked")}");
+        return reply;
+    }
+
+    /// Ends the link from the local player into that hole of a partner. False when it wasn't going.
+    public bool EndLink(int partner, string hole)
+        => SpotOf(hole) is { } spot && client.EndLink(partner, spot, receive: false);
+}

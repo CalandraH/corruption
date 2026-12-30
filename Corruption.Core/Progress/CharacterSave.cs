@@ -90,6 +90,9 @@ public sealed class CharacterSave
     /// Cummy version 6 has been connected for this character, so creampie goals and cravings can be met.
     public bool HadCummyV6 { get; set; }
 
+    /// Slappy & Grabby has been in use as a climax effect for this character, so creampie goals and cravings can be met.
+    public bool HadSlappy { get; set; }
+
     /// Times both holes dripped at once, and creampies refreshed while still dripping. For Both Ways and Seconds.
     public int BothWays { get; set; }
 

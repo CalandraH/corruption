@@ -35,6 +35,52 @@ public sealed partial class MainWindow
         DrawStatusIconBrowser();
         ImGuiHelpers.ScaledDummy(4f);
         DrawApiSelfTest();
+        ImGuiHelpers.ScaledDummy(4f);
+        DrawSlappyTest();
+    }
+
+    // ── Slappy & Grabby gates ───────────────────────────────────────────────
+
+    private Ipc.SlappyIpc? slappyTest;
+    private readonly List<string> slappyLog = [];
+    private int slappySpot;
+    private bool slappyReceive;
+    private int slappyLastState = -1;
+
+    private void LogSlappy(string line)
+    {
+        slappyLog.Add($"{DateTime.Now:HH:mm:ss.fff} {line}");
+        if (slappyLog.Count > 16) slappyLog.RemoveAt(0);
+    }
+
+    /// Each gate Corruption uses, by hand, against the target. The heart's state is asked every frame here, so Slappy
+    /// keeps working it out, and every change is logged with its time: that's how long a press trails the click.
+    private void DrawSlappyTest()
+    {
+        Theme.Heading(FontAwesomeIcon.Heart, "Slappy & Grabby gates");
+        var s = slappyTest ??= new Ipc.SlappyIpc(Plugin.PluginInterface);
+        var state = s.HeartState();
+        if (state != slappyLastState)
+        {
+            LogSlappy($"Heart.State {slappyLastState} -> {state}");
+            slappyLastState = state;
+        }
+        Theme.MutedText($"API version {s.ApiVersion()}, enabled {s.IsEnabled()}, links on {s.LinksOn()}");
+        Theme.MutedText($"Heart.State {state}: climax {(state & Ipc.SlappyIpc.CanClimax) != 0}, cum {(state & Ipc.SlappyIpc.CanCum) != 0}, dirty {(state & Ipc.SlappyIpc.Dirty) != 0}, filled {(state & Ipc.SlappyIpc.Filled) != 0}");
+        foreach (var (giver, receiver, spot, mine) in s.Links()) Theme.MutedText($"Link: {giver} into {receiver} at spot {spot}, mine {mine}");
+
+        var target = Plugin.TargetManager.Target as IPlayerCharacter;
+        ImGui.SetNextItemWidth(120 * ImGuiHelpers.GlobalScale);
+        ImGui.SliderInt("Spot (0 pussy, 1 anus, 2 oral)##slappySpot", ref slappySpot, 0, 2);
+        ImGui.Checkbox("Theirs into mine##slappyReceive", ref slappyReceive);
+        if (ImGui.Button("Press heart")) LogSlappy($"Heart.Press(0): {s.PressClimax()}");
+        ImGui.SameLine();
+        if (ImGui.Button("Start link (target)") && target is not null)
+            LogSlappy($"Dps.Live.Start({target.ObjectIndex}, {slappySpot}, {slappyReceive}): '{s.StartLink(target.ObjectIndex, slappySpot, slappyReceive, false)}'");
+        ImGui.SameLine();
+        if (ImGui.Button("End link (target)") && target is not null)
+            LogSlappy($"Dps.Live.End({target.ObjectIndex}, {slappySpot}, {slappyReceive}): {s.EndLink(target.ObjectIndex, slappySpot, slappyReceive)}");
+        foreach (var line in slappyLog) Theme.MutedText(line);
     }
 
     // ── Plugin API self-test ────────────────────────────────────────────────

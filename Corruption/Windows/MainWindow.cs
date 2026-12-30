@@ -43,6 +43,7 @@ public sealed partial class MainWindow : Window
     private readonly PenumbraIpc penumbra;
     private readonly SimpleHeelsIpc heels;
     private readonly CummyBridge cummy;
+    private readonly SlappyBridge slappy;
     private readonly BridgeHub bridges;
     private readonly PlateRenderer plateRenderer;
     private readonly ActDetector detector;
@@ -57,7 +58,7 @@ public sealed partial class MainWindow : Window
     private int newCount;
 
     public MainWindow(Settings settings, Balance balance, SceneService scene, ActsService acts, PenumbraIpc penumbra,
-        SimpleHeelsIpc heels, CummyBridge cummy, BridgeHub bridges, PlateRenderer plateRenderer, ActDetector detector, RewardPopup popup)
+        SimpleHeelsIpc heels, CummyBridge cummy, SlappyBridge slappy, BridgeHub bridges, PlateRenderer plateRenderer, ActDetector detector, RewardPopup popup)
         : base("Corruption###CorruptionMain")
     {
         this.bridges = bridges;
@@ -68,6 +69,7 @@ public sealed partial class MainWindow : Window
         this.penumbra = penumbra;
         this.heels = heels;
         this.cummy = cummy;
+        this.slappy = slappy;
         this.plateRenderer = plateRenderer;
         this.detector = detector;
         this.popup = popup;
@@ -154,6 +156,7 @@ public sealed partial class MainWindow : Window
     [
         ("Penumbra", penumbra.IsAvailable, true, penumbra.IsAvailable ? "Connected" : "Unavailable. It's required to detect acts."),
         ("SimpleHeels", heels.IsAvailable, true, heels.IsAvailable ? "Connected" : "Unavailable. It's required to find other players."),
+        ("Slappy & Grabby", slappy.IsAvailable, false, slappy.Status),
         ("Cummy", cummy.IsAvailable, false, cummy.Status),
         ("Glamourer", bridges.Glamourer.IsAvailable, false, bridges.Glamourer.IsAvailable ? "Connected, for tier visuals" : "Not installed. Only tier visuals need it."),
         ("Moodles", bridges.Moodles.IsAvailable, false, bridges.Moodles.IsAvailable ? "Connected, for statuses" : "Not installed. Only statuses need it."),

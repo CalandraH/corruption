@@ -61,6 +61,16 @@ public sealed class Settings : IPluginConfiguration
     /// A scene partner's counted climax layers you through your own Cummy. No pairing or tell is involved.
     public bool LayerOnPartnerClimax { get; set; } = true;
 
+    /// What shows a climax: Slappy & Grabby, Cummy, or both. Slappy alone falls back to Cummy while it isn't installed.
+    public Corruption.Core.ClimaxEffect ClimaxEffect { get; set; } = Corruption.Core.ClimaxEffect.Slappy;
+
+    /// In a scene, ask Slappy for a link from you into the partner you're inside. Slappy asks them by its own rules.
+    public bool StartSlappyLinks { get; set; } = true;
+
+    /// With Slappy as the only climax effect, Corruption judges creampies itself: whether each hole takes them.
+    public bool TakePussyCreampies { get; set; } = true;
+    public bool TakeAssCreampies { get; set; } = true;
+
     /// After your climax, a picker for where it lands on your partner, or on you alone.
     public bool ChooseClimaxLanding { get; set; } = true;
 

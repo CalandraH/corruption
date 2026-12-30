@@ -95,8 +95,8 @@ public static class GoalCatalog
     /// Licking needs Cummy's plugin API 5.
     private static bool HasCummyV5(CharacterSave s) => s.HadCummyV5;
 
-    /// Creampies need Cummy's plugin API 6.
-    private static bool HasCummyV6(CharacterSave s) => s.HadCummyV6;
+    /// Creampies need Cummy's plugin API 6, or Slappy & Grabby as a climax effect.
+    private static bool HasCummyV6(CharacterSave s) => s.HadCummyV6 || s.HadSlappy;
 
     /// Contact needs bodies with IVCS bones on both sides. Having had some shows this character can.
     private static bool HadContact(CharacterSave s) => Stat(s, GoalKind.ContactSeconds) > 0;

@@ -19,7 +19,7 @@ No server, no accounts, no pairing codes. Everything stays on your own PC.
 
 **You'll also need:** Penumbra, SimpleHeels, and a sync service such as Lightless. Your partner needs Corruption too, and you need to be synced with each other.
 
-**Nice to have:** [Cummy](https://github.com/RaylaPetal/cummy) (add `https://raw.githubusercontent.com/RaylaPetal/cummy/main/repo.json`), Glamourer, Moodles and Intiface Central.
+**Nice to have:** [Slappy & Grabby](https://github.com/CandyAppleUwU/SlappyGrabby) (add `https://raw.githubusercontent.com/CandyAppleUwU/SlappyGrabby/main/repo.json`) or [Cummy](https://github.com/RaylaPetal/cummy) (add `https://raw.githubusercontent.com/RaylaPetal/cummy/main/repo.json`) to show your climaxes, plus Glamourer, Moodles and Intiface Central.
 
 ## Getting started
 
@@ -57,6 +57,12 @@ Your animations don't need to match. Each of you just plays something from your 
 ### 🛍️ Shop, goals and achievements
 - Earn **Sins** from check-ins, scenes and goals, and spend them on boosts, charms, titles and more.
 - Daily and weekly **goals**, plus achievements to hunt, some hidden.
+
+### 💗 Climax effects
+- Choose what shows a climax in Settings: Slappy & Grabby, Cummy, or both. Slappy is used when it's installed, otherwise Cummy.
+- **Slappy & Grabby** plays your climax on your body when Corruption fires it, and shows a creampie where it is. While you're inside a partner, Corruption starts a Slappy link there, which needs them to be a Slappy pair of yours and to allow it. Corruption decides creampies itself, and you can refuse either hole in Settings.
+- **Cummy** layers you where a partner's climax lands, and its own blocks decide what you take.
+- With Slappy alone nothing is layered, so the Cummy extras below need Cummy or both.
 
 ### 💦 Cummy extras
 - Get layered where your partner climaxes, creampied when they finish inside, and lick each other clean.

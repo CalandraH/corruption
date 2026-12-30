@@ -36,6 +36,7 @@ public sealed class SceneService : IDisposable, IEngineHost
     private readonly ActDetector detector;
     private readonly SimpleHeelsIpc heels;
     private readonly CummyBridge cummy;
+    private readonly SlappyBridge slappy;
     private readonly PlateLabels plates;
     private readonly BridgeHub bridges;
     private readonly Action<GoalReward> celebrate;
@@ -95,7 +96,7 @@ public sealed class SceneService : IDisposable, IEngineHost
     public IReadOnlyList<VisiblePlayer> Nearby { get; private set; } = [];
 
     public SceneService(Settings settings, Balance balance, PenumbraIpc penumbra, ActsService acts, ActDetector detector,
-        SimpleHeelsIpc heels, CummyBridge cummy, PlateLabels plates, BridgeHub bridges, Action<GoalReward> celebrate, string configDirectory)
+        SimpleHeelsIpc heels, CummyBridge cummy, SlappyBridge slappy, PlateLabels plates, BridgeHub bridges, Action<GoalReward> celebrate, string configDirectory)
     {
         this.bridges = bridges;
         this.settings = settings;
@@ -105,6 +106,7 @@ public sealed class SceneService : IDisposable, IEngineHost
         this.detector = detector;
         this.heels = heels;
         this.cummy = cummy;
+        this.slappy = slappy;
         this.plates = plates;
         this.celebrate = celebrate;
 
@@ -139,6 +141,8 @@ public sealed class SceneService : IDisposable, IEngineHost
         if (Engine is { } current)
         {
             contact.Update(now, current);
+            // The heart is only asked while a scene, or a creampie still counted from one, depends on it.
+            slappy.Update(now, current.Status.State != SceneState.Idle || current.SlappyFilledHoles.Count > 0);
             bridges.UpdateToys(now, current, contact.State);
         }
         if (now < nextSample) return;
@@ -159,10 +163,14 @@ public sealed class SceneService : IDisposable, IEngineHost
             engine.LayerSelfWhenAlone = settings.LayerSelfWhenAlone;
             engine.AllowFinishAsks = settings.AllowFinishAsks;
             engine.ChooseLanding = settings.ChooseClimaxLanding && PickerCanShow;
+            engine.ClimaxEffect = settings.ClimaxEffect;
+            engine.StartSlappyLinks = settings.StartSlappyLinks;
+            engine.TakePussyCreampies = settings.TakePussyCreampies;
+            engine.TakeAssCreampies = settings.TakeAssCreampies;
             engine.Sample(now, new SceneSample(act, pose, me.Position, Nearby, CountWatchers(me, engine.Status.Partner),
                 cummy.LayerCount, self, detector.Excluded,
                 cummy.HasV5 ? cummy.Stages : null, cummy.HasV5 ? cummy.Blocked : null, cummy.HasV5 ? cummy.PartSizes : null,
-                cummy.HasV6 ? cummy.Creampies : null, PoseReader.ExclusionOf(me), contact.State));
+                cummy.HasV6 ? cummy.Creampies : null, PoseReader.ExclusionOf(me), contact.State, slappy.Heart));
             contact.PartnerId = engine.IsVerified && engine.Status.Partner is { } partner
                 ? labelled.FirstOrDefault(l => l.Player.Player.Key == partner.Key).EntityId : 0;
             UpdatePlates(engine, me, labelled);
@@ -325,6 +333,8 @@ public sealed class SceneService : IDisposable, IEngineHost
     {
         bridges.StopToysNow();
         ScreenCleared = false;
+        // The safeword: nothing more is pressed in Slappy, and the engine ends the links it started.
+        slappy.CancelPress();
         Engine?.Pause();
     }
 
@@ -393,6 +403,10 @@ public sealed class SceneService : IDisposable, IEngineHost
     public string? InsideOnto(PeerRecord partner, Anatomy own, Anatomy theirs)
         => Plugin.ObjectTable.LocalPlayer is { } me && Find(partner, me) is { } them ? InsideFrom(me, them, own, theirs) : null;
 
+#if DEBUG
+    private string? lastInsideTest;
+#endif
+
     /// The hole on <paramref name="receiver"/> that <paramref name="giver"/>'s penis tip is inside, or null.
     private string? InsideFrom(IPlayerCharacter giver, IPlayerCharacter receiver, Anatomy giverAnatomy, Anatomy receiverAnatomy)
     {
@@ -401,8 +415,11 @@ public sealed class SceneService : IDisposable, IEngineHost
         ShotAim.BoneLookup receiverBones = names => BoneReader.Average(to.Bones, names);
         var hole = CreampieAim.Inside(giverBones, receiverBones, giverAnatomy, receiverAnatomy);
 #if DEBUG
-        DebugLog($"Inside test ({giver.Name.TextValue} into {receiver.Name.TextValue}): {hole ?? "outside"}; "
-                 + DescribeDistances(CreampieAim.Distances(giverBones, receiverBones)));
+        // Asked every second for Slappy links, so only a change is worth a line.
+        var tested = $"{giver.Name.TextValue} into {receiver.Name.TextValue}: {hole ?? "outside"}";
+        if (tested != lastInsideTest)
+            DebugLog($"Inside test ({tested}); " + DescribeDistances(CreampieAim.Distances(giverBones, receiverBones)));
+        lastInsideTest = tested;
 #endif
         return hole;
     }
@@ -418,6 +435,27 @@ public sealed class SceneService : IDisposable, IEngineHost
 #endif
         return outcome;
     }
+
+    // ── Slappy & Grabby ─────────────────────────────────────────────────────
+
+    public string? SlappyLinkHole(PeerRecord giver)
+        => Plugin.ObjectTable.LocalPlayer is { } me && Find(giver, me) is { } them ? slappy.LinkHole(them.ObjectIndex, me.ObjectIndex) : null;
+
+    public void SlappyClimax() => slappy.PressClimax(DateTime.UtcNow);
+
+    public string? SlappyStartLink(PeerRecord partner, string hole)
+    {
+        if (Plugin.ObjectTable.LocalPlayer is not { } me || Find(partner, me) is not { } them) return "They aren't drawn.";
+        var reply = slappy.StartLink(them.ObjectIndex, me.ObjectIndex, hole);
+        if (reply is { Length: > 0 }) Plugin.Log.Information($"Slappy & Grabby didn't start a link with {partner.Key} ({hole}): {reply}");
+#if DEBUG
+        DebugLog($"Slappy link into {partner.Name} ({hole}): {reply switch { null => "already going by hand", "" => "started or asked", _ => reply }}");
+#endif
+        return reply;
+    }
+
+    public bool SlappyEndLink(PeerRecord partner, string hole)
+        => Plugin.ObjectTable.LocalPlayer is { } me && Find(partner, me) is { } them && slappy.EndLink(them.ObjectIndex, hole);
 
     public bool IsExcluded(PeerRecord player)
         => Plugin.ObjectTable.LocalPlayer is { } me && Find(player, me) is { } them && PoseReader.ExclusionOf(them) != Exclusion.None;
