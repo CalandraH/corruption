@@ -7,10 +7,9 @@ public enum MoodleKind { Aroused, Marked, Watched, Bonded, Refractory, Fading, F
 /// <param name="InScene">A verified scene is running.</param>
 /// <param name="WithBondedPartner">The scene's partner is the formed bond.</param>
 /// <param name="Trimester">1 to 3 while pregnant, else 0.</param>
-/// <param name="Marked">Slappy & Grabby reports fluid on the character.</param>
-/// <param name="Dripping">The holes counted as filled ("pussy", "ass").</param>
+/// <param name="Dripping">The holes dripping, from Cummy version 6 ("pussy", "ass").</param>
 /// <param name="Father">The father's character name while confirmed pregnant, else null.</param>
-public readonly record struct MoodlesInput(bool Visible, double Arousal, bool Marked, bool InScene, int Watchers,
+public readonly record struct MoodlesInput(bool Visible, double Arousal, int LayersWorn, bool InScene, int Watchers,
     bool WithBondedPartner, bool Refractory, bool Fading,
     bool Fertile = false, int Trimester = 0, bool Craving = false, bool Unsatisfied = false, bool Recovering = false,
     IReadOnlyCollection<string>? Dripping = null, string? Father = null);
@@ -46,7 +45,7 @@ public static class MoodlesPlan
     public static string PregnantDescription(string? father)
         => string.IsNullOrWhiteSpace(father) ? "Carrying a child." : $"Carrying {father.Trim()}'s child.";
 
-    /// Each status that applies, with its level: the Aroused step from 1 to 5, the filled holes
+    /// Each status that applies, with its level: the Aroused step from 1 to 5, the Marked layer count, the dripping holes
     /// (pussy 1, ass 2, both 3), else 1.
     public static IReadOnlyDictionary<MoodleKind, int> Plan(in MoodlesInput input)
     {
@@ -55,7 +54,7 @@ public static class MoodlesPlan
 
         var step = ArousedStep(input.Arousal);
         if (step > 0) plan[MoodleKind.Aroused] = step;
-        if (input.Marked) plan[MoodleKind.Marked] = 1;
+        if (input.LayersWorn > 0) plan[MoodleKind.Marked] = input.LayersWorn;
         if (input.InScene && input.Watchers > 0) plan[MoodleKind.Watched] = 1;
         if (input.InScene && input.WithBondedPartner) plan[MoodleKind.Bonded] = 1;
         if (input.Refractory) plan[MoodleKind.Refractory] = 1;

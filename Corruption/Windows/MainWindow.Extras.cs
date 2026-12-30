@@ -204,6 +204,7 @@ public sealed partial class MainWindow
     private void DrawBridges(SceneEngine engine)
     {
         DrawClimaxEffectSettings(engine);
+        DrawCummySettings(engine);
         DrawPregnancySettings(engine);
         DrawTierVisuals(engine);
         DrawToys();
@@ -226,7 +227,7 @@ public sealed partial class MainWindow
                 scene.SaveProgress();
             }
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("Plugins can breed you as if a named player did, make a partner's climax always creampie your pussy, change your arousal (up to 25 at a time and 60 a minute each), and make you climax as /corr climax would. Your pregnancy settings, items and creampie settings still decide.");
+                ImGui.SetTooltip("Plugins can breed you as if a named player did, make a partner's climax always creampie your pussy, change your arousal (up to 25 at a time and 60 a minute each), and make you climax as /corr climax would. Your pregnancy settings, items and Cummy blocks still decide.");
 
             if (engine.ForcesCreampies)
                 ImGui.TextColored(Theme.Warning, $"Always creampie on, by {string.Join(", ", engine.CreampieForcers)}: your climaxes in a scene fill your partner's pussy, and can get them pregnant.");
@@ -406,15 +407,31 @@ public sealed partial class MainWindow
 
     private static readonly string[] AnatomyNames = ["Not set", "Penis", "Vagina", "Both"];
 
-    /// Slappy & Grabby shows climaxes, and what Corruption decides itself around it.
+    private static readonly string[] ClimaxEffectNames = ["Slappy & Grabby", "Cummy"];
+
+    /// Which of the two plugins Corruption works with, and that one's own settings. Never both.
     private void DrawClimaxEffectSettings(SceneEngine engine)
     {
         Theme.CardBox("climaxEffects", () =>
         {
-            Theme.Heading(FontAwesomeIcon.Heart, "Slappy & Grabby");
-            Theme.MutedWrapped("Slappy & Grabby plays your climax on your body when Corruption fires it, and shows a creampie where it is. Corruption decides whether a partner's climax was inside you. Only climaxes Corruption knows of count: its own, and a partner's read from a Slappy link.");
+            Theme.Heading(FontAwesomeIcon.Heart, "Integration");
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted("Corruption works with");
+            ImGui.SameLine();
+            var effect = (int)settings.ClimaxEffect;
+            if (Theme.Choice("climaxEffect", ClimaxEffectNames, ref effect))
+            {
+                settings.ClimaxEffect = (ClimaxEffect)effect;
+                settings.Save();
+            }
+            Theme.MutedWrapped("One or the other, never both. Slappy & Grabby plays your climax on your body and shows creampies, Corruption decides whether a partner's climax was inside you, and a Slappy link counts as a scene. Cummy layers you where a partner's climax lands, with licking clean, Full Body and its own creampies. The one you don't choose isn't asked for anything, even when it's installed.");
+            if (settings.ClimaxEffect == ClimaxEffect.Cummy)
+            {
+                ImGui.TextColored(cummy.CanLayerSelf ? Theme.Good : Theme.Warning, $"Cummy: {cummy.Status}");
+                return;
+            }
             ImGui.TextColored(slappy.IsAvailable ? Theme.Good : Theme.Warning, $"Slappy & Grabby: {slappy.Status}");
-            SlappyNotice.Draw(slappy, "settings");
+            SlappyNotice.Draw(slappy, settings, "settings");
 
             ImGuiHelpers.ScaledDummy(2f);
             var links = settings.StartSlappyLinks;
@@ -427,17 +444,13 @@ public sealed partial class MainWindow
             if (slappy.LastRefusal is { } refusal) ImGui.TextColored(Theme.Warning, $"Slappy's last answer: {refusal}");
 
             ImGuiHelpers.ScaledDummy(2f);
-            ImGui.BeginDisabled(!slappy.IsAvailable);
             var linkScenes = settings.CountSlappyLinks;
             if (ImGui.Checkbox("Count Slappy links as scenes", ref linkScenes))
             {
                 settings.CountSlappyLinks = linkScenes;
                 settings.Save();
             }
-            ImGui.EndDisabled();
-            Theme.MutedWrapped(slappy.IsAvailable
-                ? "A running Slappy link with another player is a scene for you, with any emote and whether or not they have Corruption. When they come inside you and Slappy shows you filled, that's read as their climax; a second load isn't seen until you push out or clean up, and loads on your body aren't read. They earn nothing unless they run Corruption too."
-                : "This doesn't apply until Slappy & Grabby is there. A running Slappy link then counts as a scene, with any emote and whether or not your partner has Corruption.");
+            Theme.MutedWrapped("A running Slappy link with another player is a scene for you, with any emote and whether or not they have Corruption. When they come inside you and Slappy shows you filled, that's read as their climax; a second load isn't seen until you push out or clean up. They earn nothing unless they run Corruption too.");
 
             ImGuiHelpers.ScaledDummy(2f);
             ImGui.TextUnformatted("Take creampies in");
@@ -464,14 +477,51 @@ public sealed partial class MainWindow
                 settings.Save();
             }
             Theme.MutedWrapped("After you climax with a partner you could be inside, pick a hole within 10 seconds. Their own settings still decide whether it takes. Without a pick it lands where your bodies are.");
+            DrawAnatomyChoice(engine);
+        });
+    }
 
-            ImGuiHelpers.ScaledDummy(2f);
-            ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted("Your anatomy");
-            ImGui.SameLine();
-            var anatomy = (int)engine.Save.Anatomy;
-            if (Theme.Choice("anatomy", AnatomyNames, ref anatomy)) engine.SetAnatomy((Anatomy)anatomy);
-            Theme.MutedWrapped("What partners' clients take you to have when you climax. Not set guesses from your skeleton's bones, which may carry both even when your body shows one.");
+    private void DrawAnatomyChoice(SceneEngine engine)
+    {
+        ImGuiHelpers.ScaledDummy(2f);
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Your anatomy");
+        ImGui.SameLine();
+        var anatomy = (int)engine.Save.Anatomy;
+        if (Theme.Choice("anatomy", AnatomyNames, ref anatomy)) engine.SetAnatomy((Anatomy)anatomy);
+        Theme.MutedWrapped("When you climax, partners' clients aim from here: your penis tip or your vagina. Both shoots from the penis. Not set guesses from your skeleton's bones, which may carry both even when your body shows one.");
+    }
+
+    /// Cummy's own settings, only while it's the integration chosen.
+    private void DrawCummySettings(SceneEngine engine)
+    {
+        if (settings.ClimaxEffect != ClimaxEffect.Cummy) return;
+        Theme.CardBox("cummy", () =>
+        {
+            Theme.Heading(FontAwesomeIcon.Tint, "Cummy");
+            var layer = settings.LayerOnPartnerClimax;
+            if (ImGui.Checkbox("Get layered when a partner climaxes", ref layer))
+            {
+                settings.LayerOnPartnerClimax = layer;
+                settings.Save();
+            }
+            Theme.MutedWrapped("Your own Cummy layers you where your scene partner picks when their climax counts, or where their body is if they don't. No pairing is needed, and the parts you block in Cummy are still skipped.");
+            var choose = settings.ChooseClimaxLanding;
+            if (ImGui.Checkbox("Choose where your climax lands", ref choose))
+            {
+                settings.ChooseClimaxLanding = choose;
+                settings.Save();
+            }
+            Theme.MutedWrapped("After you climax, pick a place on your partner, or inside them, within 10 seconds. Their own Cummy lands it, so their blocks still apply. Without a pick, or with a partner on an older version, it lands where your bodies are.");
+            var self = settings.LayerSelfWhenAlone;
+            if (ImGui.Checkbox("Layer yourself when you climax alone", ref self))
+            {
+                settings.LayerSelfWhenAlone = self;
+                settings.Save();
+            }
+            Theme.MutedWrapped("In a solo scene, your climax lands on you: the groin with a vagina, otherwise the part nearest your genitals, usually a hand.");
+            if (!cummy.CanLayerSelf) ImGui.TextColored(Theme.Warning, cummy.Status);
+            DrawAnatomyChoice(engine);
         });
     }
 
@@ -644,7 +694,7 @@ public sealed partial class MainWindow
         }
         scene.DebugExtra = extra;
         var bondList = string.Join(", ", engine.Bonds.Entries.Select(b => $"{b.Key}{(b.Formed ? $" (level {b.Level})" : " (asked)")}"));
-        Theme.MutedText($"Bonds: {(bondList.Length == 0 ? "none" : bondList)}");
+        Theme.MutedText($"Bonds: {(bondList.Length == 0 ? "none" : bondList)}; layers worn {engine.LayersWorn}");
 
         var breeds = scene.DebugBody is { CanBreed: true };
         if (ImGui.Checkbox("Simulated player can breed", ref breeds))

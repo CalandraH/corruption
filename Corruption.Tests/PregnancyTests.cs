@@ -210,7 +210,9 @@ public class PregnancyTests
         r.Save.Goals.Achievements.UnionWith(GoalCatalog.Achievements.Select(a => a.Id));
         PregnancyBook.Enable(r.Save.Pregnancy, true, false, day, r.Now);
         r.BobBody = new BodyTag(BodyFlags.CanBreed, PregnancyStage.None, null);
-        // Their tip is inside the pussy.
+        // Their genitals are nearest the groin, and with Cummy version 6 their tip is inside the pussy.
+        r.Host.Aim = ["gr", "st", "ll", "lr", "bt"];
+        r.Creampies = [];
         r.Host.InsideHole = CreampieAim.Pussy;
         r.Run(11);
         return r;
@@ -225,7 +227,7 @@ public class PregnancyTests
         Assert.Equal(r.Bob.Key, r.Save.Pregnancy.FatherKey);
         Assert.Equal(ApiOutcomes.SceneSource, r.Save.Pregnancy.ConceivedSource);
         Assert.DoesNotContain(r.Host.Notes, n => n.Contains("conceived") || n.Contains("pregnant"));
-        Assert.Equal([CreampieAim.Pussy], r.Engine.DrippingHoles);
+        Assert.Equal([(r.Bob.Key, CreampieAim.Pussy)], r.Host.Creampies);
 
         // Secret: the tag says not pregnant, so the father isn't told, and nothing is craved.
         r.Run(2);
@@ -254,7 +256,18 @@ public class PregnancyTests
     {
         var r = Pair(0);
         r.Host.InsideHole = null;
+        r.Host.Aim = ["mo", "ch"];
         r.BobClimaxes();
+        Assert.False(PregnancyBook.IsPregnant(r.Save.Pregnancy));
+    }
+
+    [Fact]
+    public void AnOutsideShotOnTheGroinCantConceive()
+    {
+        var r = Pair(0);
+        r.Host.InsideHole = null;
+        r.BobClimaxes();
+        Assert.Equal("gr", r.Host.Layers[0].Part);
         Assert.False(PregnancyBook.IsPregnant(r.Save.Pregnancy));
     }
 
@@ -264,18 +277,38 @@ public class PregnancyTests
         var r = Pair(0);
         r.Host.InsideHole = CreampieAim.Ass;
         r.BobClimaxes();
-        Assert.Equal([CreampieAim.Ass], r.Engine.DrippingHoles);
+        Assert.Equal([(r.Bob.Key, CreampieAim.Ass)], r.Host.Creampies);
         Assert.False(PregnancyBook.IsPregnant(r.Save.Pregnancy));
     }
 
     [Fact]
-    public void ARefusedPussyCantConceive()
+    public void AnAssCreampieCanConceiveWithTheSettingOn()
     {
         var r = Pair(0);
-        r.Engine.TakePussyCreampies = false;
+        r.Save.Pregnancy.AnalCanConceive = true;
+        r.Host.InsideHole = CreampieAim.Ass;
+        r.BobClimaxes();
+        Assert.True(PregnancyBook.IsPregnant(r.Save.Pregnancy));
+    }
+
+    [Fact]
+    public void ABlockedPussyLandsOutsideAndCantConceive()
+    {
+        var r = Pair(0);
+        r.Host.CreampieOutcome = "blocked";
         r.BobClimaxes();
         Assert.False(PregnancyBook.IsPregnant(r.Save.Pregnancy));
-        Assert.Empty(r.Engine.DrippingHoles);
+        Assert.Equal("gr", r.Host.Layers[0].Part);
+    }
+
+    [Fact]
+    public void ARefreshedCreampieRollsAgain()
+    {
+        // Day 5 is 40%: a roll of 0.3 conceives, so a refresh still rolls.
+        var r = Pair(0.3);
+        r.Host.CreampieOutcome = "refreshed";
+        r.BobClimaxes();
+        Assert.True(PregnancyBook.IsPregnant(r.Save.Pregnancy));
     }
 
     [Fact]
@@ -290,23 +323,33 @@ public class PregnancyTests
     }
 
     [Fact]
-    public void AnAssCreampieCanConceiveWithTheSettingOn()
+    public void NoLayeringMeansNoConception()
     {
         var r = Pair(0);
-        r.Save.Pregnancy.AnalCanConceive = true;
-        r.Host.InsideHole = CreampieAim.Ass;
+        r.Engine.LayerOnPartnerClimax = false;
         r.BobClimaxes();
-        Assert.True(PregnancyBook.IsPregnant(r.Save.Pregnancy));
+        Assert.False(PregnancyBook.IsPregnant(r.Save.Pregnancy));
+        Assert.Empty(r.Host.Creampies);
     }
 
     [Fact]
-    public void WithoutSlappyNoConception()
+    public void BelowCummyVersionSixNoConception()
     {
         var r = Pair(0);
-        r.SlappyHeart = null;
+        r.Creampies = null;
         r.BobClimaxes();
         Assert.False(PregnancyBook.IsPregnant(r.Save.Pregnancy));
-        Assert.Empty(r.Engine.DrippingHoles);
+        Assert.Empty(r.Host.Creampies);
+        Assert.Equal("gr", r.Host.Layers[0].Part);
+    }
+
+    [Fact]
+    public void WithoutCummyNoConception()
+    {
+        var r = Pair(0);
+        r.Host.CreampieOutcome = null;
+        r.BobClimaxes();
+        Assert.False(PregnancyBook.IsPregnant(r.Save.Pregnancy));
     }
 
     [Theory]
@@ -431,6 +474,7 @@ public class CravingTests
     private static EngineRig PregnantScene(CravingKind craving)
     {
         var r = new EngineRig();
+        r.Engine.LayerOnPartnerClimax = true;
         r.Save.Level = 50;
         r.Save.Goals.Achievements.UnionWith(GoalCatalog.Achievements.Select(a => a.Id));
         PregnancyBook.Enable(r.Save.Pregnancy, true, false, 4, r.Now);
@@ -459,12 +503,7 @@ public class CravingTests
         }
         if (craving == CravingKind.Climax) r.Save.Arousal = 99;
         r.Run(craving == CravingKind.TenMinutes ? 611 : 11);
-        // A craving to be layered, picked before layers went, is met by a creampie.
-        if (craving == CravingKind.Layer)
-        {
-            r.Host.InsideHole = CreampieAim.Pussy;
-            r.BobClimaxes();
-        }
+        if (craving == CravingKind.Layer) r.BobClimaxes();
         Assert.True(r.Save.Pregnancy.CravingMet, craving.ToString());
         Assert.Contains(r.Host.Notes, n => n.Contains("craving is satisfied"));
     }

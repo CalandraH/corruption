@@ -52,7 +52,8 @@ public class BodyExclusionTests
         r.BobClimaxes();
         r.Run(300);
         Assert.Equal((xp, arousal, sins), (r.Save.Xp, r.Save.Arousal, r.Save.Wallet.Sins));
-        Assert.Empty(r.Engine.DrippingHoles);
+        Assert.Empty(r.Host.Layers);
+        Assert.Empty(r.Host.Creampies);
     }
 
     [Fact]
@@ -66,11 +67,12 @@ public class BodyExclusionTests
     }
 
     [Fact]
-    public void ClimaxIsRefused()
+    public void ClimaxAndLickAreRefused()
     {
         var r = Changed();
         r.Save.Arousal = 90;
         Assert.Contains("Lalafell", r.Engine.TryManualClimax(r.Now));
+        Assert.Contains("Lalafell", r.Engine.TryLickClean(r.Now));
         Assert.Equal(90, r.Save.Arousal);
     }
 
@@ -128,6 +130,7 @@ public class BodyExclusionTests
         r.Host.ExcludedPlayers.Add(r.Bob.Key);
         Assert.Equal(ApiOutcomes.Excluded, r.Engine.BreedFromPlugin(r.Now, r.Bob, "P"));
         Assert.Equal(0, r.Engine.BreedChanceFor(r.Now, r.Bob));
+        r.Engine.CreampieFromCummy(r.Bob, CreampieAim.Pussy, r.Now);
         Assert.False(PregnancyBook.IsPregnant(r.Save.Pregnancy));
     }
 }

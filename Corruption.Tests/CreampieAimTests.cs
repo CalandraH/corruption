@@ -60,4 +60,9 @@ public class CreampieAimTests
         Assert.Null(Inside(PussyAt, to: vanilla));
     }
 
+    [Fact] public void HoleParts()
+    {
+        Assert.Equal("gr", CreampieAim.PartOf(CreampieAim.Pussy));
+        Assert.Equal("bt", CreampieAim.PartOf(CreampieAim.Ass));
+    }
 }

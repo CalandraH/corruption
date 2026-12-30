@@ -368,12 +368,58 @@ public class SlappySceneTests
     // ── Who judges ──────────────────────────────────────────────────────────
 
     [Fact]
+    public void WithCummyChosenALinkIsNoSceneAndNoClimax()
+    {
+        var r = Inside();
+        r.Effect = ClimaxEffect.Cummy;
+        r.Creampies = [];
+        r.Run(5);
+        Fill(r);
+        Assert.Empty(r.Host.Creampies);
+        Assert.Equal(0, Credits(r, Carol));
+        Assert.NotEqual(SceneState.Earning, r.Engine.Status.State);
+    }
+
+    [Fact]
+    public void AnAssCreampieDoesNotRollByDefault()
+    {
+        var r = Inside(CreampieAim.Ass, new FixedRandom(0.1));
+        r.Save.Level = 50;
+        PregnancyBook.Enable(r.Save.Pregnancy, true, false, 5, r.Now);
+        r.Save.Pregnancy.AllowUntaggedBreeders = true;
+        Fill(r);
+        Assert.Equal(1, Creampies(r));
+        Assert.False(PregnancyBook.IsPregnant(r.Save.Pregnancy));
+    }
+
+    [Fact]
+    public void AnAssCreampieRollsWithTheSettingOn()
+    {
+        var r = Inside(CreampieAim.Ass, new FixedRandom(0.1));
+        r.Save.Level = 50;
+        PregnancyBook.Enable(r.Save.Pregnancy, true, false, 5, r.Now);
+        r.Save.Pregnancy.AllowUntaggedBreeders = true;
+        r.Save.Pregnancy.AnalCanConceive = true;
+        Fill(r);
+        Assert.True(PregnancyBook.IsPregnant(r.Save.Pregnancy));
+    }
+
+    [Fact]
     public void ARefusedHoleIsCreditedWithoutACreampie()
     {
         var r = Inside();
         r.Engine.TakePussyCreampies = false;
         Fill(r);
         Assert.Equal((1, 0L), (Credits(r, Carol), Creampies(r)));
+    }
+
+    [Fact]
+    public void CummysLayeringSwitchDoesntStopALinkedCreampie()
+    {
+        var r = Inside();
+        r.Engine.LayerOnPartnerClimax = false;
+        Fill(r);
+        Assert.Equal((1, 1L), (Credits(r, Carol), Creampies(r)));
     }
 
     // ── Pregnancy ───────────────────────────────────────────────────────────
@@ -430,24 +476,12 @@ public class SlappySceneTests
     }
 
     [Fact]
-    public void AnAssCreampieDoesNotRollByDefault()
+    public void AnAssCreampieNeverRolls()
     {
         var r = Inside(CreampieAim.Ass, new FixedRandom(0.1));
         PregnancyBook.Enable(r.Save.Pregnancy, true, false, 5, r.Now);
         r.Save.Pregnancy.AllowUntaggedBreeders = true;
         Fill(r);
         Assert.False(PregnancyBook.IsPregnant(r.Save.Pregnancy));
-    }
-
-    [Fact]
-    public void AnAssCreampieRollsWithTheSettingOn()
-    {
-        var r = Inside(CreampieAim.Ass, new FixedRandom(0.1));
-        r.Save.Level = 50;
-        PregnancyBook.Enable(r.Save.Pregnancy, true, false, 5, r.Now);
-        r.Save.Pregnancy.AllowUntaggedBreeders = true;
-        r.Save.Pregnancy.AnalCanConceive = true;
-        Fill(r);
-        Assert.True(PregnancyBook.IsPregnant(r.Save.Pregnancy));
     }
 }

@@ -4,9 +4,10 @@ namespace Corruption.Tests;
 
 public class BondQuirkTests
 {
-    private static EngineRig Bonded(double hours)
+    private static EngineRig Bonded(double hours, bool layering = false)
     {
         var r = new EngineRig();
+        r.Engine.LayerOnPartnerClimax = layering;
         r.Save.Goals.Achievements.UnionWith(GoalCatalog.Achievements.Select(x => x.Id));
         r.Save.SeenActs.Add(r.Act.Key);
         r.Save.SeenPartners.Add(r.Bob.Key);

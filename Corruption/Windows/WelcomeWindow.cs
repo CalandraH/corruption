@@ -13,7 +13,7 @@ using Dalamud.Interface.Windowing;
 
 namespace Corruption.Windows;
 
-/// The one-time setup, a step at a time: the locked profile and persona, body and pregnancy, Slappy & Grabby and safety, and how
+/// The one-time setup, a step at a time: the locked profile and persona, body and pregnancy, Cummy and safety, and how
 /// it shows.
 /// Opens by itself for a character that hasn't finished it, and applies everything at once on Finish.
 public sealed class WelcomeWindow : Window
@@ -28,6 +28,7 @@ public sealed class WelcomeWindow : Window
     private readonly Settings settings;
     private readonly SceneService scene;
     private readonly Balance balance;
+    private readonly CummyBridge cummy;
     private readonly SlappyBridge slappy;
     private readonly BridgeHub bridges;
     private readonly Action openMainWindow;
@@ -48,6 +49,8 @@ public sealed class WelcomeWindow : Window
     private bool breed;
     private int cycleDay = PregnancyBook.DefaultStartDay;
     private float chance = 1f;
+    private static readonly string[] IntegrationNames = ["Slappy & Grabby", "Cummy"];
+    private bool layered = true;
     private bool hud = true;
     private bool hudInScenes = true;
     private bool plateOwn = true;
@@ -58,12 +61,13 @@ public sealed class WelcomeWindow : Window
 
     private static float Scale => ImGuiHelpers.GlobalScale;
 
-    public WelcomeWindow(Settings settings, SceneService scene, Balance balance, SlappyBridge slappy, BridgeHub bridges, Action openMainWindow)
+    public WelcomeWindow(Settings settings, SceneService scene, Balance balance, CummyBridge cummy, SlappyBridge slappy, BridgeHub bridges, Action openMainWindow)
         : base("Welcome to Corruption###CorruptionWelcome", ImGuiWindowFlags.NoCollapse)
     {
         this.settings = settings;
         this.scene = scene;
         this.balance = balance;
+        this.cummy = cummy;
         this.slappy = slappy;
         this.bridges = bridges;
         this.openMainWindow = openMainWindow;
@@ -113,6 +117,7 @@ public sealed class WelcomeWindow : Window
         carry = !p.Enabled || p.CanCarry;
         breed = p.Enabled && p.CanBreed;
         chance = (float)p.ChanceFactor;
+        layered = settings.LayerOnPartnerClimax;
         hud = settings.ShowHud;
         hudInScenes = settings.HudDuringScenes;
         plateOwn = settings.PlateShowOwn;
@@ -223,6 +228,7 @@ public sealed class WelcomeWindow : Window
             return;
         }
 
+        settings.LayerOnPartnerClimax = layered;
         settings.ShowHud = hud;
         settings.HudDuringScenes = hudInScenes;
         settings.PlateShowOwn = plateOwn;
@@ -243,7 +249,7 @@ public sealed class WelcomeWindow : Window
             ImGui.TextColored(Theme.PinkSoft, engine.Save.Setup is null ? "Welcome to Corruption" : "A few new things to set up");
             ImGui.SetWindowFontScale(1f);
             Theme.MutedWrapped(engine.Save.Setup is null
-                ? "Two players with Corruption earn XP and arousal while each plays an animation from mods they picked, standing close together. Levels take you through corruption tiers, Slappy & Grabby shows your climaxes, and everything runs on your own PC."
+                ? "Two players with Corruption earn XP and arousal while each plays an animation from mods they picked, standing close together. Levels take you through corruption tiers, Slappy & Grabby or Cummy shows your climaxes, and everything runs on your own PC."
                 : Welcome.NeedsPersona(engine.Save)
                     ? "Your profile is set up. Since then Corruption has gained personalities and traits: pick yours once, and it's locked with the rest of your profile. This takes a minute."
                     : "Your profile is set up. Since then Corruption has gained anatomy, pregnancy and a few display choices. This takes a minute.");
@@ -397,12 +403,31 @@ public sealed class WelcomeWindow : Window
 
     private void DrawSafety()
     {
-        Theme.CardBox("slappy", () =>
+        Theme.CardBox("integration", () =>
         {
-            Theme.Heading(FontAwesomeIcon.Heart, "Slappy & Grabby");
-            Theme.MutedWrapped("Slappy & Grabby shows your climaxes and creampies, so Corruption needs it for those and for pregnancy. Corruption decides whether a partner's climax was inside you; which holes take it is in Settings > Slappy & Grabby.");
-            ImGui.TextColored(slappy.IsAvailable ? Theme.Good : Theme.Warning, $"Slappy & Grabby: {slappy.Status}");
-            SlappyNotice.Draw(slappy, "welcome");
+            Theme.Heading(FontAwesomeIcon.Heart, "Integration");
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted("Corruption works with");
+            ImGui.SameLine();
+            var effect = (int)settings.ClimaxEffect;
+            if (Theme.Choice("welcomeEffect", IntegrationNames, ref effect))
+            {
+                settings.ClimaxEffect = (ClimaxEffect)effect;
+                settings.Save();
+            }
+            if (settings.ClimaxEffect == ClimaxEffect.Cummy)
+            {
+                ImGui.Checkbox("Get layered when a partner climaxes", ref layered);
+                Theme.MutedWrapped("Your own Cummy layers the part of you nearest your partner's genitals when their climax counts. No pairing is needed, and the parts you block in Cummy are skipped. Pregnancy needs this on. With Cummy's plugin API 5 you can also lick a partner clean after you climax.");
+                ImGui.TextColored(cummy.CanLayerSelf ? Theme.Good : Theme.Warning, $"Cummy: {cummy.Status}");
+            }
+            else
+            {
+                Theme.MutedWrapped("Slappy & Grabby shows your climaxes and creampies, so Corruption needs it for those and for pregnancy. Corruption decides whether a partner's climax was inside you; which holes take it is in Settings > Integration.");
+                ImGui.TextColored(slappy.IsAvailable ? Theme.Good : Theme.Warning, $"Slappy & Grabby: {slappy.Status}");
+                SlappyNotice.Draw(slappy, settings, "welcome");
+            }
+            Theme.MutedWrapped("One or the other, never both. You can change it any time in Settings > Integration.");
         });
         Theme.CardBox("safeword", () =>
         {
@@ -455,6 +480,7 @@ public sealed class WelcomeWindow : Window
             }
             Line("Anatomy", AnatomyNames[anatomy]);
             Line("Pregnancy", !pregnancy ? "Off" : carry && breed ? "Can carry and breed" : carry ? "Can carry" : "Can breed");
+            Line("Integration", settings.ClimaxEffect == ClimaxEffect.Cummy ? layered ? "Cummy, layered by partners" : "Cummy, not layered by partners" : "Slappy & Grabby");
             Line("HUD and nameplate", $"{(hud ? "HUD" : "No HUD")}, {(plateOwn ? "your text on" : "your text off")}");
             Line("Moodles", moodles ? "On" : "Off");
         }, stripe: Theme.Good);

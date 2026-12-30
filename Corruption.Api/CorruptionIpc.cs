@@ -68,6 +68,9 @@ public static class CorruptionStrings
     /// OnConceived's source for a conception in a scene; otherwise it's the breeding plugin's name.
     public const string SceneSource = "scene";
 
+    /// OnConceived's source for a conception from a creampie made directly in Cummy.
+    public const string CummySource = "cummy";
+
     // Scene states: GetScene().State
     public const string Idle = "idle";
     public const string Waiting = "waiting";
@@ -153,8 +156,8 @@ public sealed class CorruptionIpc : IDisposable
     /// The new phase: period, follicular, fertile, ovulation or luteal.
     public event Action<string>? CyclePhaseChanged;
 
-    /// (father name, father world, source): a pregnancy was confirmed, by a test or by showing at day 5. Source is "scene"
-    /// or the plugin whose Breed started it.
+    /// (father name, father world, source): a pregnancy was confirmed, by a test or by showing at day 5. Source is "scene",
+    /// "cummy" (a creampie sent straight from Cummy) or the plugin whose Breed started it.
     public event Action<string, string, string>? Conceived;
 
     /// first, second or third.
@@ -356,7 +359,7 @@ public sealed class CorruptionIpc : IDisposable
     /// pussy even when the bones aren't lined up, so it rolls for conception if the partner can carry. Only this
     /// character's climaxes are forced; the partner receives creampies from nobody else this way. It goes out in the body
     /// tag, so the partner needs Corruption 0.3.5.0 or later. Needs the player's consent to turn on; turning off always
-    /// works. The partner's own creampie settings still apply. It lasts until turned off or Corruption reloads, so set it again on
+    /// works. The partner's Cummy blocks still apply. It lasts until turned off or Corruption reloads, so set it again on
     /// Ready. ok, not-allowed or not-set-up.
     public string SetForceCreampie(string pluginName, bool on)
         => Call(() => setForceCreampie.InvokeFunc(pluginName, on), CorruptionStrings.Unavailable);

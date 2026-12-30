@@ -52,7 +52,8 @@ public class PaceTests
 
         var own = r.Host.Notes.Count(n => n == "You climaxed.");
         var theirs = r.Host.Notes.Count(n => n == "Bob B climaxed.");
-        var events = own * r.Balance.ClimaxXp + theirs * r.Balance.ClimaxXp * r.Balance.PartnerClimaxShare;
+        var events = own * r.Balance.ClimaxXp + theirs * r.Balance.ClimaxXp * r.Balance.PartnerClimaxShare
+                     + r.Host.Layers.Count(l => true) * r.Balance.LayerXp;
         var ticks = xp - events;
         Assert.InRange(own, 4, 7);
         Assert.True(events < ticks, $"events {events:0} vs ticks {ticks:0}");
@@ -85,7 +86,8 @@ public class PaceTests
         var own = r.Host.Notes.Count(n => n == "You climaxed.");
         var theirs = r.Host.Notes.Count(n => n == "Bob B climaxed.");
         var goals = r.Host.Celebrated.Where(c => c.Kind is RewardKind.Daily or RewardKind.Weekly).Sum(c => c.Xp);
-        var events = own * r.Balance.ClimaxXp + theirs * r.Balance.ClimaxXp * r.Balance.PartnerClimaxShare + goals;
+        var events = own * r.Balance.ClimaxXp + theirs * r.Balance.ClimaxXp * r.Balance.PartnerClimaxShare
+                     + r.Host.Layers.Count * r.Balance.LayerXp + goals;
         var ticks = xp - events;
         Assert.True(goals > 0, "some goals should complete in an hour");
         Assert.Equal(1.06, r.Engine.Status.Factors.Title, 6);
@@ -114,7 +116,8 @@ public class PaceTests
 
         var own = r.Host.Notes.Count(n => n == "You climaxed.");
         var theirs = r.Host.Notes.Count(n => n == "Bob B climaxed.");
-        var events = own * r.Balance.ClimaxXp * 1.3 + theirs * r.Balance.ClimaxXp * r.Balance.PartnerClimaxShare;
+        var events = own * r.Balance.ClimaxXp * 1.3 + theirs * r.Balance.ClimaxXp * r.Balance.PartnerClimaxShare
+                     + r.Host.Layers.Count * r.Balance.LayerXp;
         var ticks = xp - events;
         Assert.True(own > 0);
         Assert.True(events < ticks, $"events {events:0} vs ticks {ticks:0}");

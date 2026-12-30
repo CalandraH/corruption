@@ -105,10 +105,10 @@ public static class Progression
 
     /// What multiplies a verified tick's XP, from everything around the scene rather than the animation.
     /// <paramref name="bondLevel"/>: the bond's level when the partner is the formed bond and their tag still names
-    /// this player, else 0. <paramref name="markedStages"/>: the stages the marked factor counts. <paramref name="stars"/>: prestige.
+    /// this player, else 0. <paramref name="layersWorn"/>: Cummy layer stages worn. <paramref name="stars"/>: prestige.
     /// <paramref name="title"/>: the equipped title's bonus, which can raise caps and adds its own factor.
     public static TickFactors Factors(int level, int? partnerLevel, double watchers, int streakDays, double fatigue, Balance b,
-        int bondLevel = 0, int markedStages = 0, int stars = 0, Modifiers? title = null, bool fullMoon = false)
+        int bondLevel = 0, int layersWorn = 0, int stars = 0, Modifiers? title = null, bool fullMoon = false)
     {
         title ??= Modifiers.None;
         var own = (int)TierOf(level);
@@ -120,7 +120,7 @@ public static class Progression
             Math.Min(title.StreakCap ?? b.StreakFactorCap, 1 + b.XpPerStreakDay * Math.Max(0, streakDays - 1)),
             fatigue,
             BondFactor(bondLevel, b) + (bondLevel > 0 ? title.BondedExtra : 0),
-            MarkedFactor(markedStages, b, title.MarkedCap, title.MarkedPerLayer),
+            MarkedFactor(layersWorn, b, title.MarkedCap, title.MarkedPerLayer),
             PrestigeRules.Factor(stars, b),
             Title: title.TickXp * (fullMoon ? title.FullMoonTickXp : 1));
     }
@@ -128,10 +128,36 @@ public static class Progression
     public static double BondFactor(int bondLevel, Balance b)
         => bondLevel <= 0 ? 1 : bondLevel >= BondLevels.DevotedLevel ? b.DevotedBondFactor : b.BondedFactor;
 
-    /// The marked factor: so much a stage, up to a cap. Slappy & Grabby gives a flat number of stages while it reports
-    /// fluid on or in the character.
-    public static double MarkedFactor(int stages, Balance b, double? cap = null, double? perLayer = null)
-        => Math.Min(cap ?? b.MarkedFactorCap, 1 + (perLayer ?? b.XpPerLayerWorn) * Math.Max(0, stages));
+    /// <paramref name="minStages"/>: the least stages counted, for the flat step Slappy gives.
+    public static double MarkedFactor(int layersWorn, Balance b, double? cap = null, double? perLayer = null, int minStages = 0)
+        => Math.Min(cap ?? b.MarkedFactorCap, 1 + (perLayer ?? b.XpPerLayerWorn) * Math.Max(Math.Max(0, minStages), layersWorn));
+
+    /// Face stages count this much by default; a title can raise it.
+    public const double FaceWeight = 2;
+
+    /// A full coat (every unblocked part layered) makes the stages count this much more.
+    public const double FullCoat = 1.5;
+
+    /// From Cummy version 5: each stage counts, face stages more, and a full coat more again, up to the same cap. From
+    /// version 6, each dripping hole adds a few stages more, after the full coat.
+    public static double WeightedMarkedFactor(IReadOnlyDictionary<string, int> stages, IReadOnlyCollection<string> blocked, Balance b,
+        Modifiers? mods = null, int drippingHoles = 0, int minStages = 0)
+    {
+        mods ??= Modifiers.None;
+        var face = mods.FaceWeight ?? FaceWeight;
+        var weighted = stages.Sum(s => Math.Max(0, s.Value) * (s.Key == "mo" ? face : 1));
+        if (IsFullCoat(stages, blocked)) weighted *= FullCoat;
+        weighted += Math.Max(0, drippingHoles) * (mods.HoleStages ?? CreampieRules.HoleStages);
+        weighted = Math.Max(weighted, minStages);
+        return Math.Min(mods.MarkedCap ?? b.MarkedFactorCap, 1 + (mods.MarkedPerLayer ?? b.XpPerLayerWorn) * weighted);
+    }
+
+    /// Every part the wearer doesn't block has a stage.
+    public static bool IsFullCoat(IReadOnlyDictionary<string, int> stages, IReadOnlyCollection<string> blocked)
+    {
+        var open = CummyParts.All.Where(p => !blocked.Contains(p)).ToList();
+        return open.Count > 0 && open.All(p => stages.GetValueOrDefault(p) > 0);
+    }
 
     public static double WatchFactor(double watchers, Balance b, double? cap = null)
         => Math.Min(cap ?? b.WatcherFactorCap, 1 + b.XpPerWatcher * Math.Max(0, watchers));

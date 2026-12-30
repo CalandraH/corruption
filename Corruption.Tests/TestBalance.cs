@@ -10,6 +10,7 @@ public static class TestBalance
     {
         ArousalPerTick = 3,
         ClimaxXp = 150,
+        LayerXp = 75,
         FirstPartnerXp = 200,
         FirstActXp = 100,
     }.WithoutMoon();

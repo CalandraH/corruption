@@ -1,5 +1,12 @@
 namespace Corruption.Core;
 
+/// The one plugin Corruption works with for climaxes: Slappy & Grabby or Cummy, never both.
+public enum ClimaxEffect
+{
+    Slappy,
+    Cummy,
+}
+
 /// What Slappy's heart says, as bits, and how long Corruption waits for it.
 public static class SlappyRules
 {
@@ -33,16 +40,16 @@ public static class SlappyRules
 
     public static bool IsLinkAct(ActEntry act) => act.Key == LinkAct.Key;
 
+    /// Seconds a partner must have been linked inside with the character not filled before being filled counts as their
+    /// climax. Slappy answers nothing for the first second it's asked, so a fill already there when a link starts, or
+    /// when Slappy loads, would otherwise read as one.
+    public const int EmptySamplesBeforeClimax = 3;
+
     /// After the character's own climax, fluid appearing on them within this long is taken to be their own.
     public static readonly TimeSpan OwnFluidFor = TimeSpan.FromSeconds(15);
 
     /// Fluid appearing within this long of a partner's credited climax is theirs, whatever else happened.
     public static readonly TimeSpan PartnerFluidFor = TimeSpan.FromSeconds(30);
-
-    /// Seconds a partner must have been linked inside with the character not filled before being filled counts as their
-    /// climax. Slappy answers nothing for the first second it's asked, so a fill already there when a link starts, or
-    /// when Slappy loads, would otherwise read as one.
-    public const int EmptySamplesBeforeClimax = 3;
 
     /// A creampie Slappy hasn't shown as filled within this long was never shown.
     public static readonly TimeSpan ShownWithin = TimeSpan.FromSeconds(60);
@@ -161,35 +168,57 @@ public sealed partial class SceneEngine
         return read.Count == 1 ? (read[0].Giver, read[0].Hole!) : null;
     }
 
-    /// Lands a climax read from Slappy in its hole. A giver without a tag is taken to have a penis, since they filled
-    /// this character; one with a tag follows the usual anatomy rules.
+    /// Lands a climax read from Slappy in its hole, through the judge in use. A giver without a tag is taken to have a
+    /// penis, since they filled this character; one with a tag follows the usual anatomy rules.
     private void LandFromSlappy(DateTime now, PeerRecord peer, string hole)
     {
+        // "Get layered" is Cummy's setting: with Slappy the holes' own settings decide.
+        if (!LayerOnPartnerClimax && !SlappyOnly) return;
         var anatomy = BodyOf(peer)?.Anatomy ?? Anatomy.NotSet;
-        if (LandingSpots.CanTake(hole, anatomy, save.Anatomy)) CreampieFor(now, peer, hole);
+        if (!LandingSpots.CanTake(hole, anatomy, save.Anatomy)) return;
+        var parts = host.AimParts(peer, anatomy) is { Count: > 0 } aimed ? aimed : Shuffled();
+        if (CreampieFor(now, peer, hole, parts)) return;
+        LayerSelfFor(peer, parts);
     }
+
+    /// "Integration", from Settings. A value from an older version that isn't one of the two counts as Slappy.
+    public ClimaxEffect ClimaxEffect
+    {
+        get;
+        set => field = value == ClimaxEffect.Cummy ? ClimaxEffect.Cummy : ClimaxEffect.Slappy;
+    } = ClimaxEffect.Slappy;
 
     /// "Start Slappy links in scenes", from Settings.
     public bool StartSlappyLinks { get; set; } = true;
 
-    /// Creampies can land in the pussy, or the ass, from Settings.
+    /// Creampies Corruption judges itself can land in the pussy, or the ass, from Settings.
     public bool TakePussyCreampies { get; set; } = true;
     public bool TakeAssCreampies { get; set; } = true;
 
-    /// Slappy's heart bits from the last sample. Null while Slappy isn't available.
+    /// Slappy's heart bits from the last sample. Null while Slappy isn't available, or isn't the integration chosen.
     private int? slappyHeart;
 
     private readonly SlappyFill slappyFill = new();
 
-    /// Slappy & Grabby is there. Without it nothing shows a climax, and no creampie is counted.
-    public bool SlappyInUse => slappyHeart is not null;
+    /// Slappy is chosen and available.
+    public bool SlappyInUse => ClimaxEffect == ClimaxEffect.Slappy && slappyHeart is not null;
 
-    /// The stages the marked factor counts: a flat step while Slappy reports fluid on or in the character.
+    /// Cummy is chosen. Nothing of Slappy's is read or asked for then.
+    public bool CummyInUse => ClimaxEffect == ClimaxEffect.Cummy;
+
+    /// Slappy is chosen, there or not, so Cummy is never asked: Corruption judges creampies itself, and nothing is
+    /// layered. While Slappy is missing nothing shows a climax and no creampie is counted; Cummy doesn't stand in.
+    public bool SlappyOnly => ClimaxEffect == ClimaxEffect.Slappy;
+
+    /// The holes Corruption counts as filled while it judges creampies itself.
+    public IReadOnlyCollection<string> SlappyFilledHoles => slappyFill.Holes;
+
+    /// The least stages the marked factor counts: a flat step while Slappy reports fluid on or in the character.
     private int SlappyMarkedStages
-        => (slappyHeart & (SlappyRules.Dirty | SlappyRules.Filled)) is > 0 ? balance.SlappyMarkedStages : 0;
+        => SlappyInUse && (slappyHeart & (SlappyRules.Dirty | SlappyRules.Filled)) != 0 ? balance.SlappyMarkedStages : 0;
 
     /// Slappy reports fluid on the character.
-    public bool IsMarked => (slappyHeart & SlappyRules.Dirty) is > 0;
+    public bool IsMarked => SlappyInUse && (slappyHeart & SlappyRules.Dirty) is > 0;
 
     /// Each sample: what having Slappy in use unlocks, and whether the player is still filled.
     private void NoteSlappy(DateTime now)
@@ -201,6 +230,12 @@ public sealed partial class SceneEngine
         }
         if (slappyHeart is { } heart) slappyFill.Update(now, (heart & SlappyRules.Filled) != 0);
         else slappyFill.Clear();
+        // Both Ways, as Cummy's creampies give it.
+        if (save.Setup is not null && save.BothWays == 0 && slappyFill.Holes.Count >= 2)
+        {
+            save.BothWays = 1;
+            dirty = true;
+        }
         NotePainted(now);
     }
 
@@ -213,7 +248,7 @@ public sealed partial class SceneEngine
     /// climax of the partner's. A second load while still marked changes nothing, so it isn't seen.
     private void NotePainted(DateTime now)
     {
-        if (slappyHeart is null)
+        if (!SlappyInUse)
         {
             wasMarked = null;
             return;

@@ -47,9 +47,9 @@ public sealed class ChangelogWindow : Window
         using var content = Theme.Content();
         var footer = ImGui.GetFrameHeightWithSpacing() + ImGui.GetStyle().ItemSpacing.Y;
         ImGui.BeginChild("##notes", new Vector2(0, -footer));
-        if (SlappyNotice.Applies(slappy))
+        if (SlappyNotice.Applies(slappy, settings))
         {
-            SlappyNotice.Draw(slappy, "changelog");
+            SlappyNotice.Draw(slappy, settings, "changelog");
             ImGuiHelpers.ScaledDummy(4f);
             ImGui.Separator();
             ImGuiHelpers.ScaledDummy(4f);

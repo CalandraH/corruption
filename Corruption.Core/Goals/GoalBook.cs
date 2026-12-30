@@ -66,10 +66,9 @@ public sealed class GoalSave
 }
 
 /// <param name="Hidden">Shown as "???" until earned.</param>
-/// <param name="Retired">Can no longer be earned: only shown to a character who already has it.</param>
 /// <param name="Series">The first tier's id, for tiers after the first: only the next unearned tier is shown.</param>
 public sealed record AchievementDef(string Id, string Name, string Text, double Xp, long Target, Func<CharacterSave, long> Progress,
-    bool Hidden = false, string? Series = null, bool Retired = false);
+    bool Hidden = false, string? Series = null);
 
 /// What a popup celebrates. Stored nowhere, so new kinds can go anywhere.
 public enum RewardKind { Daily, Weekly, Achievement, Tier, Title, Scene }
@@ -93,8 +92,11 @@ public static class GoalCatalog
     /// Holding at 100 only works by hand: automatic climax fires the moment arousal reaches 100.
     private static bool ClimaxesByHand(CharacterSave s) => s.Setup?.AutoClimax == false;
 
-    /// Creampies need Slappy & Grabby, which shows them.
-    private static bool HasCreampies(CharacterSave s) => s.HadSlappy;
+    /// Licking needs Cummy's plugin API 5.
+    private static bool HasCummyV5(CharacterSave s) => s.HadCummyV5;
+
+    /// Creampies need Cummy's plugin API 6, or Slappy & Grabby as a climax effect.
+    private static bool HasCummyV6(CharacterSave s) => s.HadCummyV6 || s.HadSlappy;
 
     /// Contact needs bodies with IVCS bones on both sides. Having had some shows this character can.
     private static bool HadContact(CharacterSave s) => Stat(s, GoalKind.ContactSeconds) > 0;
@@ -102,7 +104,8 @@ public static class GoalCatalog
     /// Solo goals only for someone who has played alone, since they need a mod marked "Counts alone".
     private static bool HadSolo(CharacterSave s) => Stat(s, GoalKind.SoloSeconds) > 0;
 
-    /// Goals that need pregnancy, a bond or Slappy & Grabby are only picked for characters who have them.
+    /// Every goal can be met with just Corruption: layers need a Cummy pairing, so they're only achievements. Goals that
+    /// need pregnancy or a bond are only picked for characters who have them.
     public static readonly IReadOnlyList<GoalDef> Daily =
     [
         new("d_scene15", "Spend 15 minutes in scenes", GoalKind.SceneSeconds, 15 * 60, 75),
@@ -119,7 +122,8 @@ public static class GoalCatalog
         new("d_together", "Climax together with your bonded partner", GoalKind.ClimaxesTogether, 1, 100, TogetherBond),
         new("d_solo_climax", "Climax alone", GoalKind.SoloClimaxes, 1, 75, HadSolo),
         new("d_solo15", "Spend 15 minutes in solo scenes", GoalKind.SoloSeconds, 15 * 60, 50, HadSolo),
-        new("d_creampie", "Take a creampie", GoalKind.Creampies, 1, 75, HasCreampies),
+        new("d_lick", "Lick a partner clean", GoalKind.Licks, 1, 75, HasCummyV5),
+        new("d_creampie", "Take a creampie", GoalKind.Creampies, 1, 75, HasCummyV6),
         new("d_contact10", "Spend 10 minutes inside a partner, or them in you", GoalKind.ContactSeconds, 10 * 60, 75, HadContact),
         new("d_mouth5", "Spend 5 minutes on oral", GoalKind.MouthSeconds, 5 * 60, 75, HadContact),
     ];
@@ -140,7 +144,8 @@ public static class GoalCatalog
         new("w_together", "Climax together 3 times", GoalKind.ClimaxesTogether, 3, 600, TogetherBond),
         new("w_solo_climax", "Climax alone 5 times", GoalKind.SoloClimaxes, 5, 450, HadSolo),
         new("w_solo120", "Spend 2 hours in solo scenes", GoalKind.SoloSeconds, 120 * 60, 500, HadSolo),
-        new("w_creampie", "Take 5 creampies", GoalKind.Creampies, 5, 450, HasCreampies),
+        new("w_lick", "Lick partners clean 5 times", GoalKind.Licks, 5, 450, HasCummyV5),
+        new("w_creampie", "Take 5 creampies", GoalKind.Creampies, 5, 450, HasCummyV6),
         new("w_contact60", "Spend an hour inside a partner, or them in you", GoalKind.ContactSeconds, 60 * 60, 500, HadContact),
         new("w_fast20", "Keep up 60 strokes a minute for 20 minutes", GoalKind.FastSeconds, 20 * 60, 450, HadContact),
     ];
@@ -159,7 +164,8 @@ public static class GoalCatalog
         new("shameless", "Shameless", "Spend an hour watched by 3 or more people", 1500, 3600, s => Stat(s, GoalKind.CrowdSeconds)),
         new("painted", "Painted", "Get painted by a partner 10 times", 250, 10, s => Stat(s, GoalKind.LayersReceived)),
         new("cum_dump", "Cum Dump", "Get painted by a partner 100 times", 1500, 100, s => Stat(s, GoalKind.LayersReceived)),
-        // Was "give 50 layers". Same id, so anyone who earned it keeps it.
+        // Was "give 50 layers": each client now layers itself, so the giver can't count layers. Same id, so anyone who
+        // earned it keeps it.
         new("generous", "Generous", "Be there for 50 of your partners' climaxes", 750, 50, s => Stat(s, GoalKind.PartnerClimaxes)),
         new("edged", "Edged", "Hold at 100 arousal in a scene for 10 minutes", 750, 600, s => Stat(s, GoalKind.EdgedSeconds)),
         new("habit", "Habit", "Reach a 7 day streak", 500, 7, s => s.StreakDays),
@@ -196,17 +202,16 @@ public static class GoalCatalog
         new("me_time", "Me Time", "Spend 5 hours in solo scenes", 1000, 5 * 3600, s => Stat(s, GoalKind.SoloSeconds)),
         new("caught_in_the_act", "Caught in the Act", "Climax alone while 3 or more watch", 750, 1, s => s.CaughtInTheAct, Hidden: true),
 
-        // Slappy says only whether there is fluid on the character, not where or how much, and nothing about licking.
-        // Retired: kept for whoever earned them.
-        new("cleanup_crew", "Cleanup Crew", "Lick partners clean 25 times", 750, 25, s => Stat(s, GoalKind.Licks), Retired: true),
-        new("drenched", "Drenched", "Be layered Full Body by three quick climaxes", 1000, 1, s => Stat(s, GoalKind.FullBodyLayers), Retired: true),
-        new("head_to_toe", "Head to Toe", "Have every unblocked part layered at once", 750, 1, s => s.HeadToToe, Retired: true),
-        new("glazed", "Glazed", "Have your face at its top stage", 500, 1, s => s.Glazed, Retired: true),
+        // Through Cummy's plugin API 5.
+        new("cleanup_crew", "Cleanup Crew", "Lick partners clean 25 times", 750, 25, s => Stat(s, GoalKind.Licks)),
+        new("drenched", "Drenched", "Be layered Full Body by three quick climaxes", 1000, 1, s => Stat(s, GoalKind.FullBodyLayers)),
+        new("head_to_toe", "Head to Toe", "Have every unblocked part layered at once", 750, 1, s => s.HeadToToe),
+        new("glazed", "Glazed", "Have your face at its top stage", 500, 1, s => s.Glazed),
 
-        // Creampies, which Slappy & Grabby shows.
+        // Through Cummy's plugin API 6.
         new("filled", "Filled", "Take 25 creampies", 750, 25, s => Stat(s, GoalKind.Creampies)),
-        new("both_ways", "Both Ways", "Have your pussy and ass filled at once", 500, 1, s => s.BothWays),
-        new("seconds", "Seconds", "Be creampied again while still filled", 300, 1, s => s.CreampieRefreshes),
+        new("both_ways", "Both Ways", "Have your pussy and ass dripping at once", 500, 1, s => s.BothWays),
+        new("seconds", "Seconds", "Be creampied again while still dripping", 300, 1, s => s.CreampieRefreshes),
         new("well_bred", "Well Bred", "Be creampied by 5 different partners", 750, 5, s => s.CreampiePartners.Count),
 
         // From contact, read from both bodies' bones. Both partners count it.
@@ -216,9 +221,6 @@ public static class GoalCatalog
         new("inseparable", "Inseparable", "Spend 10 hours inside a partner, or them in you", 1500, 10 * 3600, s => Stat(s, GoalKind.ContactSeconds)),
         new("full_service", "Full Service", "Use a pussy, an ass and a mouth in one scene", 750, 1, s => s.FullService, Hidden: true),
     ];
-
-    /// A retired achievement nobody new can earn, so its title is only listed for whoever has it.
-    public static bool IsRetired(string? achievementId) => achievementId is not null && FindAchievement(achievementId) is { Retired: true };
 
     public static AchievementDef? FindAchievement(string id) => Achievements.FirstOrDefault(a => a.Id == id);
 
@@ -230,7 +232,6 @@ public static class GoalCatalog
         foreach (var achievement in Achievements)
         {
             if (earned.Contains(achievement.Id)) { yield return achievement; continue; }
-            if (achievement.Retired) continue;
             var series = achievement.Series ?? achievement.Id;
             var tiers = Achievements.Where(a => a.Id == series || a.Series == series).ToList();
             if (tiers.First(a => !earned.Contains(a.Id)) == achievement) yield return achievement;

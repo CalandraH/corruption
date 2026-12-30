@@ -1,8 +1,8 @@
 namespace Corruption.Core;
 
-/// Where a partner's climax would land without a choice, measured when it was credited. Hole is null for outside.
-/// Body is the giver's body tag then, null for a client without one.
-public sealed record Landing(string? Hole, BodyTag? Body = null);
+/// Where a partner's climax would land without a choice, measured when it was credited. Hole is null for outside; Parts
+/// is null when the bones couldn't be read. Body is the giver's body tag then, null for a client without one.
+public sealed record Landing(string? Hole, IReadOnlyList<string>? Parts, bool FullBody, BodyTag? Body = null);
 
 /// A partner's climax ready to land. Spot is their chosen place, or null for the fallback.
 public sealed record LandingDue(PeerRecord Giver, Landing Fallback, string? Spot);

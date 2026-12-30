@@ -60,8 +60,14 @@ public class SceneTickerTests
 public class FakeHost : IEngineHost
 {
     public List<string?> Tags { get; } = [];
+    /// Every LayerSelf call: who the layer is from, and the part.
+    public List<(string From, string Part)> Layers { get; } = [];
     public List<string> Notes { get; } = [];
+    public string? LayerOutcome { get; set; } = "layered";
     public bool TagsWork { get; set; } = true;
+
+    /// Outcomes to give before falling back to LayerOutcome.
+    public Queue<string> Outcomes { get; } = new();
 
     public int Saves { get; private set; }
 
@@ -128,10 +134,36 @@ public class FakeHost : IEngineHost
         return TagsWork;
     }
 
+    /// Parts by distance, as the bones would give them. Null means the bones couldn't be read.
+    public IReadOnlyList<string>? Aim { get; set; }
+
+    /// Parts on yourself by distance from your own genitals, for a solo climax. Null means the bones couldn't be read.
+    public IReadOnlyList<string>? SelfAim { get; set; }
+
+    public IReadOnlyList<string>? AimSelf(Anatomy anatomy) => SelfAim;
+
+    /// Parts on a partner by distance from your genitals, for a lick. Null means the bones couldn't be read.
+    public IReadOnlyList<string>? OntoAim { get; set; }
+
+    public IReadOnlyList<string>? AimOnto(PeerRecord partner, Anatomy own) => OntoAim;
+
+    public List<(string To, string Part)> Licks { get; } = [];
+
+    /// What SendLick answers; null as below Cummy version 5.
+    public string? LickOutcome { get; set; } = "sent";
+
+    public string? SendLick(PeerRecord partner, string partId)
+    {
+        Licks.Add((partner.Key, partId));
+        return LickOutcome;
+    }
+
+    public IReadOnlyCollection<string>? PartnerBlockList { get; set; }
+
     /// The hole a partner's tip is inside on you, as the bones would say. Null means outside.
     public string? InsideHole { get; set; }
 
-    /// The hole your tip is inside on a partner, for starting a Slappy link. Null means outside.
+    /// The hole your tip is inside on a partner, for Lick clean. Null means outside.
     public string? InsideOntoHole { get; set; }
 
     /// The same, for one giver by key, when a test has several. Falls back to InsideHole.
@@ -140,6 +172,37 @@ public class FakeHost : IEngineHost
     public string? InsideOf(PeerRecord giver, Anatomy giverAnatomy, Anatomy own) => InsideHoles.TryGetValue(giver.Key, out var hole) ? hole : InsideHole;
 
     public string? InsideOnto(PeerRecord partner, Anatomy own, Anatomy theirs) => InsideOntoHole;
+
+    /// Every CreampieSelf call: who it's from, and the hole.
+    public List<(string From, string Hole)> Creampies { get; } = [];
+
+    /// What CreampieSelf answers; null as below Cummy version 6.
+    public string? CreampieOutcome { get; set; } = "creampied";
+
+    public Queue<string> CreampieOutcomes { get; } = new();
+
+    public string? CreampieSelf(PeerRecord source, string hole)
+    {
+        Creampies.Add((source.Key, hole));
+        return CreampieOutcomes.Count > 0 ? CreampieOutcomes.Dequeue() : CreampieOutcome;
+    }
+
+    public IReadOnlyCollection<string>? PartnerBlocks(PeerRecord partner) => PartnerBlockList;
+
+    /// The giver's anatomy, as the last aim was asked for.
+    public Anatomy? AimedFrom { get; private set; }
+
+    public IReadOnlyList<string>? AimParts(PeerRecord giver, Anatomy anatomy)
+    {
+        AimedFrom = anatomy;
+        return Aim;
+    }
+
+    public string? LayerSelf(PeerRecord source, string partId)
+    {
+        Layers.Add((source.Key, partId));
+        return Outcomes.Count > 0 ? Outcomes.Dequeue() : LayerOutcome;
+    }
 
     public void Notify(string text) => Notes.Add(text);
 
@@ -216,11 +279,19 @@ public sealed class EngineRig
     /// More players nearby, after Bob.
     public List<VisiblePlayer> Others = [];
 
+    public Dictionary<string, int>? Stages;
+    public HashSet<string>? Blocked;
+    public Dictionary<string, int>? PartSizes;
+    /// Cummy version 6's dripping holes; null as below it.
+    public Dictionary<string, int>? Creampies;
+    public int LayersWorn;
     public string? SelfKey = "Alice A@W";
     public Exclusion Exclusion;
     public ContactState Contact = ContactState.None;
-    /// Slappy's heart bits; null as with Slappy not available. There by default, with nothing on the character.
-    public int? SlappyHeart = 0;
+    /// Slappy's heart bits; null as with Slappy not available.
+    public int? SlappyHeart;
+    /// The integration chosen. Null picks the one the test gave data for: Slappy with a heart, otherwise Cummy.
+    public ClimaxEffect? Effect;
     /// The Slappy links you're in.
     public List<SlappyLink> Links = [];
 
@@ -247,8 +318,9 @@ public sealed class EngineRig
         {
             // Move a little, as a player would.
             var position = new Vector3((Now - T0).Minutes % 2, 0, 0);
+            Engine.ClimaxEffect = Effect ?? (SlappyHeart is null ? ClimaxEffect.Cummy : ClimaxEffect.Slappy);
             Engine.Sample(Now, new SceneSample(Playing ? Act : null, Playing ? Act.Pose : null, position,
-                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding, BobBonds)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, SelfKey, null, Exclusion, Contact, SlappyHeart, Links));
+                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding, BobBonds)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact, SlappyHeart, Links));
             Now = Now.AddSeconds(1);
         }
     }
@@ -638,6 +710,7 @@ public class SceneEngineTests
     public void TheirClimaxPaysHalf()
     {
         var r = WithRecentTick();
+        r.Engine.LayerOnPartnerClimax = false;
         var before = r.Save.Xp;
         r.BobClimaxes();
         Assert.Equal(75, r.Save.Xp - before, 6);
@@ -677,6 +750,7 @@ public class SceneEngineTests
     public void RepeatedClimaxesWithinTheLimitPayOnce()
     {
         var r = WithRecentTick();
+        r.Engine.LayerOnPartnerClimax = false;
         var before = r.Save.Xp;
         r.BobClimaxes();
         r.BobClimaxes();
@@ -942,11 +1016,12 @@ public class SceneEngineTests
     }
 
     [Fact]
-    public void ClimaxesReachTheStats()
+    public void ClimaxesAndLayersReachTheStats()
     {
         var r = WithRecentTick();
         r.BobClimaxes();
         Assert.Equal(1, r.Save.Goals.Stats["PartnerClimaxes"]);
+        Assert.Equal(1, r.Save.Goals.Stats["LayersReceived"]);
 
         r.Save.Arousal = 98;
         r.Run(14);

@@ -43,6 +43,45 @@ public class ShotAimTests
     private static void Near(Vector3 expected, Vector3 actual)
         => Assert.True(Vector3.Distance(expected, actual) < 0.01f, $"expected {expected}, got {actual}");
 
+    private static IReadOnlyList<string> AimAt(Vector3 shot, Dictionary<string, Vector3>? bones = null)
+        => ShotAim.Order(shot, ShotAim.PartPoints(Lookup(bones ?? Receiver), ShotAim.Facing(0)), CummyParts.All);
+
+    [Fact] public void InFrontOfTheHipsIsTheGroin() => Assert.Equal("gr", AimAt(new(0, 0.88f, 0.2f))[0]);
+    [Fact] public void BehindTheHipsIsTheButt() => Assert.Equal("bt", AimAt(new(0, 0.9f, -0.25f))[0]);
+    [Fact] public void FaceHeight() => Assert.Equal("mo", AimAt(new(0, 1.55f, 0.3f))[0]);
+    [Fact] public void FrontOfTheChest() => Assert.Equal("ch", AimAt(new(0, 1.3f, 0.3f))[0]);
+    [Fact] public void BehindTheChestIsTheBack() => Assert.Equal("bk", AimAt(new(0, 1.25f, -0.3f))[0]);
+    [Fact] public void FrontOfTheLeftThigh() => Assert.Equal("ll", AimAt(new(-0.1f, 0.65f, 0.25f))[0]);
+    [Fact] public void BackOfTheRightThigh() => Assert.Equal("br", AimAt(new(0.1f, 0.65f, -0.25f))[0]);
+
+    [Fact]
+    public void NearbyPartsComeNext()
+    {
+        var order = AimAt(new(0, 0.88f, 0.2f));
+        Assert.Contains(order[1], new[] { "st", "ll", "lr", "bt" });
+        Assert.Equal(CummyParts.All.Count, order.Count);
+        Assert.Equal(CummyParts.All.Count, order.Distinct().Count());
+    }
+
+    [Fact]
+    public void FacingTurnsTheBody()
+    {
+        // Turned around (facing -Z), a shot from +Z hits the butt instead of the groin. The bones turn with the body.
+        var turned = Turned(Receiver, Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI));
+        var points = ShotAim.PartPoints(Lookup(turned), ShotAim.Facing(MathF.PI));
+        Assert.Equal("bt", ShotAim.Order(new(0, 0.9f, 0.25f), points, CummyParts.All)[0]);
+    }
+
+    [Fact]
+    public void YawAloneTurnsABodyWithoutAFrame()
+    {
+        // Without the bones a frame is read from, the model's facing still turns the parts.
+        var bones = new Dictionary<string, Vector3>(Receiver);
+        bones.Remove("j_kubi");
+        var points = ShotAim.PartPoints(Lookup(bones), ShotAim.Facing(MathF.PI));
+        Assert.Equal("bt", ShotAim.Order(new(0, 0.9f, 0.25f), points, CummyParts.All)[0]);
+    }
+
     [Fact]
     public void IvcsBonesWinOverVanilla()
     {
@@ -129,6 +168,21 @@ public class ShotAimTests
 
     // ── Offsets in the body frame ───────────────────────────────────────────
 
+    private static IReadOnlyList<string> AimAtTurned(Vector3 shot, Quaternion turn)
+        => ShotAim.Order(shot, ShotAim.PartPoints(Lookup(Turned(Receiver, turn)), ShotAim.Facing(0)), CummyParts.All);
+
+    [Fact]
+    public void AboveABodyOnItsBackIsTheChest() => Assert.Equal("ch", AimAtTurned(new(0, 1.4f, -0.35f), OnBack)[0]);
+
+    [Fact]
+    public void UnderABodyOnItsBackIsTheBack() => Assert.Equal("bk", AimAtTurned(new(0, 0.75f, -0.35f), OnBack)[0]);
+
+    [Fact]
+    public void AboveABodyFaceDownIsTheBack() => Assert.Equal("bk", AimAtTurned(new(0, 1.4f, 0.35f), FaceDown)[0]);
+
+    [Fact]
+    public void UnderABodyFaceDownIsTheChest() => Assert.Equal("ch", AimAtTurned(new(0, 0.5f, 0.35f), FaceDown)[0]);
+
     [Fact]
     public void AVanillaGiverOnTheirBackShootsUpFromTheHips()
     {
@@ -137,6 +191,90 @@ public class ShotAimTests
         Assert.True(at.Y > Pelvis.Y + 0.1f, $"expected above the pelvis, got {at}");
     }
 
+    // ── Mouth first ─────────────────────────────────────────────────────────
+
+    [Fact]
+    public void SixtyNineLandsOnTheMouth()
+    {
+        // The receiver on their back, the giver's vagina just above their lips.
+        var lips = Turned(Receiver, OnBack)["j_f_ulip_01_l"];
+        Assert.Equal("mo", AimAtTurned(lips + new Vector3(0, 0.06f, 0), OnBack)[0]);
+    }
+
+    [Fact]
+    public void CloseToTheMouthBeatsANearerPart()
+    {
+        var points = new Dictionary<string, Vector3> { ["mo"] = new(0, 0, 0.10f), ["bk"] = new(0, 0, 0.03f), ["ch"] = new(0, 0, 0.3f) };
+        var order = ShotAim.Order(Vector3.Zero, points, CummyParts.All);
+        Assert.Equal(["mo", "bk", "ch"], order.Take(3));
+        Assert.Equal(CummyParts.All.Count, order.Distinct().Count());
+    }
+
+    [Fact]
+    public void FarFromTheMouthItsByDistance()
+    {
+        var points = new Dictionary<string, Vector3> { ["mo"] = new(0, 0, 0.13f), ["bk"] = new(0, 0, 0.03f) };
+        Assert.Equal("bk", ShotAim.Order(Vector3.Zero, points, CummyParts.All)[0]);
+    }
+
+    [Fact]
+    public void PartsWithoutBonesGoLast()
+    {
+        var order = AimAt(new(0, 0.88f, 0.2f), new Dictionary<string, Vector3> { ["j_kosi"] = new(0, 0.95f, 0) });
+        Assert.Equal("gr", order[0]);
+        Assert.Equal(CummyParts.All.Count, order.Count);
+    }
+}
+
+public class AimedLayerTests
+{
+    private static EngineRig Scene()
+    {
+        var r = new EngineRig();
+        r.Save.Goals.Achievements.UnionWith(GoalCatalog.Achievements.Select(a => a.Id));
+        r.Save.Level = 50;
+        r.Run(11);
+        return r;
+    }
+
+    [Fact]
+    public void AFullMouthMovesToTheNextNearest()
+    {
+        var r = Scene();
+        r.Host.Aim = ["mo", "bk", "ch"];
+        r.Host.Outcomes.Enqueue("full");
+        r.BobClimaxes();
+        Assert.Equal(["mo", "bk"], r.Host.Layers.Select(l => l.Part));
+    }
+
+    [Fact]
+    public void TheNearestPartIsLayered()
+    {
+        var r = Scene();
+        r.Host.Aim = ["ch", "st", "mo"];
+        r.BobClimaxes();
+        Assert.Equal("ch", Assert.Single(r.Host.Layers).Part);
+    }
+
+    [Fact]
+    public void AFullOrBlockedPartMovesToTheNextNearest()
+    {
+        var r = Scene();
+        r.Host.Aim = ["ch", "st", "mo"];
+        r.Host.Outcomes.Enqueue("full");
+        r.Host.Outcomes.Enqueue("blocked");
+        r.BobClimaxes();
+        Assert.Equal(["ch", "st", "mo"], r.Host.Layers.Select(l => l.Part));
+    }
+
+    [Fact]
+    public void WithoutBonesItsRandom()
+    {
+        var r = Scene();
+        r.Host.Aim = null;
+        r.BobClimaxes();
+        Assert.Contains(Assert.Single(r.Host.Layers).Part, CummyParts.All);
+    }
 }
 
 public class AnatomyTests
@@ -235,6 +373,17 @@ public class AnatomyTests
         r.Engine.SetAnatomy(Anatomy.Both);
         r.Run(1);
         Assert.Equal("P1|24|0|-", r.Host.BodyTags[^1]);
+    }
+
+    [Fact]
+    public void ThePartnersAnatomyIsUsedToAim()
+    {
+        var r = new EngineRig();
+        r.Save.Level = 50;
+        r.BobBody = new BodyTag(BodyFlags.Vagina, PregnancyStage.None, null);
+        r.Run(11);
+        r.BobClimaxes();
+        Assert.Equal(Anatomy.Vagina, r.Host.AimedFrom);
     }
 
     [Fact]

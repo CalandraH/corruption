@@ -2,7 +2,7 @@
 
 **A lewd levelling plugin for FINAL FANTASY XIV. 18+ only.**
 
-Play your favourite animation mods with someone nearby, build arousal together, climax, and level up through the tiers of corruption. Bond with your favourite partners, unlock titles, shop with Sins, and climax through [Slappy & Grabby](https://github.com/CandyAppleUwU/SlappyGrabby).
+Play your favourite animation mods with someone nearby, build arousal together, climax, and level up through the tiers of corruption. Bond with your favourite partners, unlock titles, shop with Sins, and climax through [Slappy & Grabby](https://github.com/CandyAppleUwU/SlappyGrabby) or [Cummy](https://github.com/RaylaPetal/cummy).
 
 No server, no accounts, no pairing codes. Everything stays on your own PC.
 
@@ -17,7 +17,7 @@ No server, no accounts, no pairing codes. Everything stays on your own PC.
    ```
 3. Open `/xlplugins` and install **Corruption**.
 
-**You'll also need:** Penumbra, SimpleHeels, [Slappy & Grabby](https://github.com/CandyAppleUwU/SlappyGrabby) (add `https://raw.githubusercontent.com/CandyAppleUwU/SlappyGrabby/main/repo.json`), and a sync service such as Lightless. Your partner needs Corruption too, and you need to be synced with each other.
+**You'll also need:** Penumbra, SimpleHeels, a sync service such as Lightless, and one of [Slappy & Grabby](https://github.com/CandyAppleUwU/SlappyGrabby) (add `https://raw.githubusercontent.com/CandyAppleUwU/SlappyGrabby/main/repo.json`) or [Cummy](https://github.com/RaylaPetal/cummy) (add `https://raw.githubusercontent.com/RaylaPetal/cummy/main/repo.json`). Your partner needs Corruption too, and you need to be synced with each other.
 
 **Nice to have:** Glamourer, Moodles and Intiface Central.
 
@@ -59,8 +59,10 @@ Your animations don't need to match. Each of you just plays something from your 
 - Daily and weekly **goals**, plus achievements to hunt, some hidden.
 
 ### 💗 Climax effects
+- Choose one in Settings > Integration: Slappy & Grabby (the default) or Cummy. Never both: the one you don't choose isn't used, even when it's installed, and neither stands in for the other.
 - **Slappy & Grabby** plays your climax on your body when Corruption fires it (a squirt for a pussy), and shows a creampie where it is. While you're inside a partner, Corruption starts a Slappy link there, which needs them to be a Slappy pair of yours and to allow it. Corruption decides creampies itself, and you can refuse either hole in Settings.
-- **Creampies:** when a partner finishes inside you, Corruption counts it and Slappy shows it. Choose which holes take them in Settings.
+- **Creampies with Slappy:** when a partner finishes inside you, Corruption counts it and Slappy shows it. Choose which holes take them in Settings.
+- **Cummy** layers you where a partner's climax lands, creampies you when they finish inside, and lets you lick each other clean. Its own blocks decide what you take, and wearing layers earns bonus XP. Slappy links aren't used then.
 - **A Slappy link is a scene too.** With a link running and your bodies in reach you earn with any emote, no ticked mod needed, and your partner doesn't need Corruption. When they come inside you and Slappy shows you filled, that counts as their climax; a second load isn't seen until you push out, and loads on your body aren't read. The depth bar works during a link too. Turn it off in Settings.
 
 ### 🤰 Pregnancy (optional)

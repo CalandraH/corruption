@@ -129,6 +129,7 @@ public class PersonaEffectTests
     private static (double Xp, EngineRig Rig) Climax(string personality, params string[] traits)
     {
         var r = As(personality, traits);
+        r.Engine.LayerOnPartnerClimax = false;
         r.Run(1);
         r.Save.Arousal = 99.9;
         var before = TotalXp(r);
@@ -307,12 +308,12 @@ public class PersonaEffectTests
     }
 
     [Fact]
-    public void MessyMarksCountMore()
+    public void MessyLayersCountMore()
     {
         var r = As(PersonaIds.Easygoing, PersonaIds.Messy);
-        r.SlappyHeart = SlappyRules.Dirty;
+        r.LayersWorn = 4;
         r.Run(11);
-        Assert.Equal(1.135, r.Engine.Status.Factors.Marked, 6);
+        Assert.Equal(1.18, r.Engine.Status.Factors.Marked, 6);
     }
 
     [Theory]
@@ -364,6 +365,7 @@ public class PersonaEffectTests
     public void DominantTakesMoreOfAPartnersClimax()
     {
         var r = As(PersonaIds.Dominant);
+        r.Engine.LayerOnPartnerClimax = false;
         r.Run(11);
         var before = TotalXp(r);
         r.BobClimaxes();

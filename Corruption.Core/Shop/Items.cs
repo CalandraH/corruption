@@ -27,6 +27,7 @@ public static class ItemIds
     public const string FatigueSalve = "fatigue_salve";
     public const string AfterglowWine = "afterglow_wine";
     public const string HairTrigger = "hair_trigger";
+    public const string CumMagnet = "cum_magnet";
     public const string StreakCharm = "streak_charm";
     public const string FertilityCharm = "fertility_charm";
     public const string VirilityTonic = "virility_tonic";
@@ -74,6 +75,7 @@ public static class ItemCatalog
         new(ItemIds.FatigueSalve, "Fatigue Salve", 65, ItemKind.Timed, ItemRole.Anyone, "No fatigue from playing one animation long", Minutes(30)),
         new(ItemIds.AfterglowWine, "Afterglow Wine", 65, ItemKind.Timed, ItemRole.Anyone, "Refractory period halved", Minutes(60)),
         new(ItemIds.HairTrigger, "Hair Trigger", 90, ItemKind.Counted, ItemRole.Anyone, "Your next /corr climax works from 40 arousal", Uses: 1),
+        new(ItemIds.CumMagnet, "Cum Magnet", 75, ItemKind.Counted, ItemRole.Anyone, "A partner's climax layers two parts instead of one", Uses: 3),
         new(ItemIds.StreakCharm, "Streak Charm", 125, ItemKind.Counted, ItemRole.Anyone, "A missed day doesn't halve your streak", Uses: 1),
         new(ItemIds.FertilityCharm, "Fertility Charm", 75, ItemKind.Timed, ItemRole.Carry, "Your conception chance ×2", TimeSpan.FromHours(24), Opposite: ItemIds.Contraceptive),
         new(ItemIds.VirilityTonic, "Virility Tonic", 75, ItemKind.Timed, ItemRole.Breed, "Partners' conception chance with you ×1.5", TimeSpan.FromHours(24)),

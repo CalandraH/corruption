@@ -109,7 +109,7 @@ public class GoalBookTests
     }
 
     [Fact]
-    public void NoGoalNeedsLayers()
+    public void NoGoalNeedsCummy()
     {
         Assert.DoesNotContain(GoalCatalog.Daily.Concat(GoalCatalog.Weekly),
             g => g.Kind is GoalKind.LayersGiven or GoalKind.LayersReceived);

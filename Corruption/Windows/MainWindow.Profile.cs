@@ -105,6 +105,7 @@ public sealed partial class MainWindow
                 if (ImGui.IsItemHovered())
                     ImGui.SetTooltip("Not counting? Play the animation, then copy this: it says what Corruption sees, for a bug report.");
             }
+            DrawLickClean(engine, null);
             if (status.State == SceneState.Earning) DrawContact(status);
             FinishControls.Draw(engine, settings, -1, compact: false);
             if (status.State == SceneState.Earning) DrawBonuses(engine);
@@ -142,7 +143,10 @@ public sealed partial class MainWindow
         Bonus(status.Watchers == 1 ? "1 watcher" : $"{status.Watchers} watchers", factors.Watchers, Theme.Pink);
         Bonus($"{save.StreakDays} day streak", factors.Streak, Theme.Good);
         Bonus("Bonded", factors.Bonded, Theme.Pink);
-        Bonus(engine.DrippingHoles.Count > 0 ? "Filled" : "Marked", factors.Marked, Theme.PinkSoft);
+        var layers = engine.LayersWorn == 1 ? "1 layer" : $"{engine.LayersWorn} layers";
+        // Slappy doesn't count layers: it only says there's fluid on or in the character.
+        if (engine.SlappyOnly) Bonus(engine.DrippingHoles.Count > 0 ? "Filled" : "Marked", factors.Marked, Theme.PinkSoft);
+        else Bonus(engine.DrippingHoles.Count > 0 ? $"{layers}, dripping" : layers, factors.Marked, Theme.PinkSoft);
         Bonus(PrestigeRules.Label(save.Prestige, balance.StarsWithBonus), factors.Prestige, Theme.Warning);
         Bonus($"Indulgence {save.IndulgenceRank}", factors.Indulgence, Theme.Pink);
         Bonus(TitleBook.Equipped(save)?.Name ?? "Title", factors.Title, Theme.Warning);

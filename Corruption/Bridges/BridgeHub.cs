@@ -124,17 +124,19 @@ public sealed class BridgeHub : IDisposable
             leftoversCleared = true;
         }
         var partner = engine.Status.Partner;
+        // Cummy counts its layers; Slappy only says there's fluid, which shows as one.
+        var layers = Math.Max(engine.LayersWorn, engine.IsMarked ? 1 : 0);
         var input = MoodlesPlan.WithPregnancy(new MoodlesInput(
             save.Setup is not null && !save.Hidden,
             save.Arousal,
-            engine.IsMarked,
+            layers,
             engine.IsVerified,
             engine.Status.Watchers,
             partner is not null && engine.Bonds.PaysWith(partner.Key),
             Arousal.InRefractory(save, now),
             Progression.IsFading(save, now),
             Dripping: engine.DrippingHoles), save.Pregnancy, now);
-        Moodles.Update(MoodlesPlan.Plan(input), selfKey, save.Arousal, input.Father);
+        Moodles.Update(MoodlesPlan.Plan(input), selfKey, save.Arousal, layers, input.Father);
     }
 
     /// The growing belly is its own setting, and needs no other plugin: it's drawn on this character's bones.

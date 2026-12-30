@@ -134,9 +134,21 @@ public class BonusFactorTests
     public void Marked(int layers, double expected) => Assert.Equal(expected, Progression.MarkedFactor(layers, b), 6);
 
     [Fact]
+    public void EngineUsesTheLayerCount()
+    {
+        var r = Plain();
+        r.LayersWorn = 5;
+        r.Run(11);
+        Assert.Equal(1.15, r.Engine.Status.Factors.Marked, 6);
+        r.LayersWorn = 0;
+        r.Run(10);
+        Assert.Equal(1.0, r.Engine.Status.Factors.Marked, 6);
+    }
+
+    [Fact]
     public void AllFactorsMultiply()
     {
-        var f = Progression.Factors(1, null, 0, 1, 1, b, bondLevel: 1, markedStages: 5, stars: 3);
+        var f = Progression.Factors(1, null, 0, 1, 1, b, bondLevel: 1, layersWorn: 5, stars: 3);
         Assert.Equal(1.25 * 1.15 * 1.15, f.Total, 6);
     }
 }
@@ -520,7 +532,7 @@ public class ProfileTimerTests
 
 public class BridgePlanTests
 {
-    private static MoodlesInput Input(double arousal = 0) => new(true, arousal, false, false, 0, false, false, false);
+    private static MoodlesInput Input(double arousal = 0) => new(true, arousal, 0, false, 0, false, false, false);
 
     [Theory]
     [InlineData(1, 1)]
@@ -535,14 +547,14 @@ public class BridgePlanTests
     [Fact]
     public void EverythingThatApplies()
     {
-        var plan = MoodlesPlan.Plan(new MoodlesInput(true, 50, true, true, 2, true, true, true));
+        var plan = MoodlesPlan.Plan(new MoodlesInput(true, 50, 4, true, 2, true, true, true));
         Assert.Equal(6, plan.Count);
-        Assert.Equal(1, plan[MoodleKind.Marked]);
+        Assert.Equal(4, plan[MoodleKind.Marked]);
     }
 
     [Fact]
     public void WatchedAndBondedOnlyInAScene()
-        => Assert.Empty(MoodlesPlan.Plan(new MoodlesInput(true, 0, false, false, 3, true, false, false)));
+        => Assert.Empty(MoodlesPlan.Plan(new MoodlesInput(true, 0, 0, false, 3, true, false, false)));
 
     [Fact] public void HiddenShowsNothing() => Assert.Empty(MoodlesPlan.Plan(Input(80) with { Visible = false }));
 

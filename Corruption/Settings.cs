@@ -58,6 +58,17 @@ public sealed class Settings : IPluginConfiguration
     /// The game's chat sound, as in <se.1> to <se.16>.
     public int RewardSound { get; set; } = 6;
 
+    /// A scene partner's counted climax layers you through your own Cummy. No pairing or tell is involved.
+    public bool LayerOnPartnerClimax { get; set; } = true;
+
+    /// The one plugin Corruption works with for climaxes: Slappy & Grabby or Cummy, never both. A value saved by an
+    /// older version that isn't one of the two counts as Slappy.
+    public Corruption.Core.ClimaxEffect ClimaxEffect
+    {
+        get;
+        set => field = value == Corruption.Core.ClimaxEffect.Cummy ? Corruption.Core.ClimaxEffect.Cummy : Corruption.Core.ClimaxEffect.Slappy;
+    } = Corruption.Core.ClimaxEffect.Slappy;
+
     /// In a scene, ask Slappy for a link from you into the partner you're inside. Slappy asks them by its own rules.
     public bool StartSlappyLinks { get; set; } = true;
 
@@ -68,12 +79,15 @@ public sealed class Settings : IPluginConfiguration
     public bool GrowBelly { get; set; } = true;
     public float BellySize { get; set; } = 1f;
 
-    /// Corruption judges creampies itself: whether each hole takes them.
+    /// With Slappy & Grabby, Corruption judges creampies itself: whether each hole takes them.
     public bool TakePussyCreampies { get; set; } = true;
     public bool TakeAssCreampies { get; set; } = true;
 
-    /// After your climax inside reach of a partner, a picker for which hole it lands in.
+    /// After your climax, a picker for where it lands on your partner, or with Cummy on you alone.
     public bool ChooseClimaxLanding { get; set; } = true;
+
+    /// With Cummy, a solo climax layers you through your own Cummy.
+    public bool LayerSelfWhenAlone { get; set; } = true;
 
     /// Scene partners can ask to count down and finish together. Nothing ever starts without accepting.
     public bool AllowFinishAsks { get; set; } = true;

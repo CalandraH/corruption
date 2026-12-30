@@ -9,6 +9,14 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
+        new("0.4.3.4",
+        [
+            "Cummy is back, as a choice: Settings > Integration picks Slappy & Grabby or Cummy, one or the other and never both. It starts on Slappy & Grabby; if you'd rather keep Cummy, choose it there. The one you don't choose isn't asked for anything, even when it's installed.",
+            "With Cummy chosen, everything Cummy did is back: layers where a partner's climax lands, Full Body, licking a partner clean, picking a spot outside, the Cum Magnet item, creampies sent from Cummy's menu, and the Cleanup Crew, Drenched, Head to Toe and Glazed achievements. Slappy links aren't started or read then, so a Slappy link is no scene.",
+            "With Slappy & Grabby chosen it works as in 0.4.3.3: Slappy shows your climaxes and creampies, Corruption decides whether a partner's climax was inside you, a Slappy link counts as a scene, and being painted counts when Slappy shows fluid appear on you. If Slappy isn't installed, Cummy no longer stands in for it: install Slappy or switch to Cummy.",
+            "Titles: Cleanup Crew, Glazed, Mouthful and Both Ways have their earlier bonuses again.",
+            "\"Anal creampies can get me pregnant\" (off by default) applies with either one.",
+        ]),
         new("0.4.3.3",
         [
             "Corruption now needs Slappy & Grabby, and no longer uses Cummy. Slappy shows your climaxes and creampies, and Corruption decides whether a partner's climax was inside you. Without Slappy, scenes still earn but no creampie is counted, so nobody can get pregnant. To install it, add https://raw.githubusercontent.com/CandyAppleUwU/SlappyGrabby/main/repo.json in /xlsettings > Experimental > Custom Plugin Repositories.",

@@ -18,7 +18,7 @@ using Dalamud.Bindings.ImGui;
 namespace Corruption.Scene;
 
 /// The plugin's one running loop: finds the logged-in character, samples the game once a second, and connects the
-/// engine to the tag, Slappy and the nameplate text. Framework thread.
+/// engine to the tag, Cummy and the nameplate text. Framework thread.
 public sealed class SceneService : IDisposable, IEngineHost
 {
     private static readonly TimeSpan SampleInterval = TimeSpan.FromSeconds(1);
@@ -35,6 +35,7 @@ public sealed class SceneService : IDisposable, IEngineHost
     private readonly ActsService acts;
     private readonly ActDetector detector;
     private readonly SimpleHeelsIpc heels;
+    private readonly CummyBridge cummy;
     private readonly SlappyBridge slappy;
     private readonly PlateLabels plates;
     private readonly BridgeHub bridges;
@@ -95,7 +96,7 @@ public sealed class SceneService : IDisposable, IEngineHost
     public IReadOnlyList<VisiblePlayer> Nearby { get; private set; } = [];
 
     public SceneService(Settings settings, Balance balance, PenumbraIpc penumbra, ActsService acts, ActDetector detector,
-        SimpleHeelsIpc heels, SlappyBridge slappy, PlateLabels plates, BridgeHub bridges, Action<GoalReward> celebrate, string configDirectory)
+        SimpleHeelsIpc heels, CummyBridge cummy, SlappyBridge slappy, PlateLabels plates, BridgeHub bridges, Action<GoalReward> celebrate, string configDirectory)
     {
         this.bridges = bridges;
         this.settings = settings;
@@ -104,6 +105,7 @@ public sealed class SceneService : IDisposable, IEngineHost
         this.acts = acts;
         this.detector = detector;
         this.heels = heels;
+        this.cummy = cummy;
         this.slappy = slappy;
         this.plates = plates;
         this.celebrate = celebrate;
@@ -114,6 +116,9 @@ public sealed class SceneService : IDisposable, IEngineHost
         startupError = error ?? acts.LoadError;
 
         heels.BecameAvailable += OnHeelsAvailable;
+        cummy.LickResult += OnLickResult;
+        cummy.PartChanged += OnPartChanged;
+        cummy.CreampieChanged += OnCreampieChanged;
         Plugin.Framework.Update += OnUpdate;
     }
 
@@ -121,6 +126,9 @@ public sealed class SceneService : IDisposable, IEngineHost
     {
         Plugin.Framework.Update -= OnUpdate;
         heels.BecameAvailable -= OnHeelsAvailable;
+        cummy.LickResult -= OnLickResult;
+        cummy.PartChanged -= OnPartChanged;
+        cummy.CreampieChanged -= OnCreampieChanged;
         Engine?.Flush();
         bridges.EndSession();
     }
@@ -134,7 +142,7 @@ public sealed class SceneService : IDisposable, IEngineHost
         {
             contact.Update(now, current);
             // The heart is only asked while a scene, or a creampie still counted from one, depends on it.
-            slappy.Update(now, current.Status.State != SceneState.Idle || current.DrippingHoles.Count > 0 || slappyLinked);
+            slappy.Update(now, !current.CummyInUse && (current.Status.State != SceneState.Idle || current.SlappyFilledHoles.Count > 0 || slappyLinked));
             bridges.UpdateToys(now, current, contact.State);
         }
         if (now < nextSample) return;
@@ -151,16 +159,22 @@ public sealed class SceneService : IDisposable, IEngineHost
             var labelled = ReadNearby(me);
             Nearby = labelled.Select(l => l.Player).ToList();
             var self = $"{me.Name.TextValue}@{me.HomeWorld.Value.Name.ExtractText()}";
+            engine.LayerOnPartnerClimax = settings.LayerOnPartnerClimax;
+            engine.LayerSelfWhenAlone = settings.LayerSelfWhenAlone;
             engine.AllowFinishAsks = settings.AllowFinishAsks;
             engine.ChooseLanding = settings.ChooseClimaxLanding && PickerCanShow;
+            engine.ClimaxEffect = settings.ClimaxEffect;
             engine.StartSlappyLinks = settings.StartSlappyLinks;
             engine.CountSlappyLinks = settings.CountSlappyLinks;
-            var links = SlappyLinks(me);
+            // With Cummy chosen, Slappy's links aren't read at all.
+            var links = engine.CummyInUse ? [] : SlappyLinks(me);
             slappyLinked = links.Count > 0;
             engine.TakePussyCreampies = settings.TakePussyCreampies;
             engine.TakeAssCreampies = settings.TakeAssCreampies;
             engine.Sample(now, new SceneSample(act, pose, me.Position, Nearby, CountWatchers(me, engine.Status.Partner),
-                self, detector.Excluded, PoseReader.ExclusionOf(me), contact.State, slappy.Heart, links));
+                cummy.LayerCount, self, detector.Excluded,
+                cummy.HasV5 ? cummy.Stages : null, cummy.HasV5 ? cummy.Blocked : null, cummy.HasV5 ? cummy.PartSizes : null,
+                cummy.HasV6 ? cummy.Creampies : null, PoseReader.ExclusionOf(me), contact.State, slappy.Heart, links));
             contact.PartnerId = engine.IsVerified && engine.Status.Partner is { } partner
                 ? labelled.FirstOrDefault(l => l.Player.Player.Key == partner.Key).EntityId : 0;
             UpdatePlates(engine, me, labelled);
@@ -175,6 +189,29 @@ public sealed class SceneService : IDisposable, IEngineHost
     }
 
     private void OnHeelsAvailable() => Engine?.RepublishTag();
+
+    /// Cummy's answer to a lick sent from Lick clean.
+    private void OnLickResult(string name, string world, string part, string result)
+    {
+        if (Engine is { CummyInUse: true } engine) engine.LickAnswered(name, world, result);
+    }
+
+    /// A part of the wearer changed. Only a lick or kiss that cleaned it, by someone named, matters to Corruption.
+    private void OnPartChanged(string part, int from, int to, string cause, string name, string world)
+    {
+        if (Engine is not { CummyInUse: true } || to >= from || name.Length == 0 || cause is not (CummyIpcClient.CummyStrings.CauseLick or CummyIpcClient.CummyStrings.CauseKiss)) return;
+        Engine?.CleanedBy(new PeerRecord { Name = name, World = world }, DateTime.UtcNow);
+    }
+
+    /// A creampie on the wearer started or ended. A new one can lead to conception; one licked away by someone named is
+    /// being licked out.
+    private void OnCreampieChanged(string hole, bool active, int secondsLeft, string cause, string name, string world)
+    {
+        if (Engine is not { CummyInUse: true } || name.Length == 0) return;
+        var who = new PeerRecord { Name = name, World = world };
+        if (active && cause == CummyIpcClient.CummyStrings.CauseCreampie) Engine?.CreampieFromCummy(who, hole, DateTime.UtcNow);
+        else if (!active && cause == CummyIpcClient.CummyStrings.CauseLick) Engine?.LickedOut(who, DateTime.UtcNow);
+    }
 
     /// Who gets nameplate text: this character, and nearby players whose tag this client can read.
     private void UpdatePlates(SceneEngine engine, IPlayerCharacter me, List<(uint EntityId, VisiblePlayer Player)> nearby)
@@ -222,6 +259,7 @@ public sealed class SceneService : IDisposable, IEngineHost
         heels.PublishLanding(null);
         heels.PublishBonds(null);
         if (id == 0) return;
+        cummy.ReadLayerCount();
 
         var save = progress.ForCharacter(id, now);
         Engine = new SceneEngine(save, balance, this);
@@ -345,6 +383,27 @@ public sealed class SceneService : IDisposable, IEngineHost
         if (SceneSummaries.WorthAPopup(summary)) celebrate(SceneSummaries.Reward(summary));
     }
 
+    public string? LayerSelf(PeerRecord source, string partId)
+    {
+        var outcome = cummy.LayerSelf(partId, source.Name, source.World);
+        Plugin.Log.Debug($"Cummy.LayerSelf({partId}, from {source.Key}): {outcome ?? "bridge off or too old"}");
+        // Worth a line in the log: these mean nothing was layered for a reason the player may want to know.
+        if (outcome is CummyIpcClient.CummyStrings.Blacklisted or CummyIpcClient.CummyStrings.WrongThread or CummyIpcClient.CummyStrings.Error)
+            Plugin.Log.Information($"Cummy didn't layer you on {partId} for {source.Key}: {outcome}.");
+#if DEBUG
+        DebugLog($"Layered myself on {partId} for {source.Name}: {outcome ?? "Cummy off or too old"}");
+#endif
+        return outcome;
+    }
+
+    public IReadOnlyList<string>? AimSelf(Anatomy anatomy)
+        => Plugin.ObjectTable.LocalPlayer is { } me ? AimFrom(me, me, anatomy) : null;
+
+    public IReadOnlyList<string>? AimOnto(PeerRecord partner, Anatomy own)
+        => Plugin.ObjectTable.LocalPlayer is { } me && Find(partner, me) is { } them ? AimFrom(them, me, own) : null;
+
+    public string? SendLick(PeerRecord partner, string partId) => cummy.SendLick(partner.Name, partner.World, partId);
+
     public string? InsideOf(PeerRecord giver, Anatomy giverAnatomy, Anatomy own)
         => Plugin.ObjectTable.LocalPlayer is { } me && Find(giver, me) is { } them ? InsideFrom(them, me, giverAnatomy, own) : null;
 
@@ -370,6 +429,18 @@ public sealed class SceneService : IDisposable, IEngineHost
         lastInsideTest = tested;
 #endif
         return hole;
+    }
+
+    public string? CreampieSelf(PeerRecord source, string hole)
+    {
+        var outcome = cummy.CreampieSelf(hole, source.Name, source.World);
+        Plugin.Log.Debug($"Cummy.CreampieSelf({hole}, from {source.Key}): {outcome ?? "bridge off or too old"}");
+        if (outcome is CummyIpcClient.CummyStrings.Blacklisted or CummyIpcClient.CummyStrings.WrongThread or CummyIpcClient.CummyStrings.Error)
+            Plugin.Log.Information($"Cummy didn't creampie you ({hole}) for {source.Key}: {outcome}.");
+#if DEBUG
+        DebugLog($"Creampied myself ({hole}) for {source.Name}: {outcome ?? "Cummy off or too old"}");
+#endif
+        return outcome;
     }
 
     // ── Slappy & Grabby ─────────────────────────────────────────────────────
@@ -424,6 +495,8 @@ public sealed class SceneService : IDisposable, IEngineHost
     public bool IsExcluded(PeerRecord player)
         => Plugin.ObjectTable.LocalPlayer is { } me && Find(player, me) is { } them && PoseReader.ExclusionOf(them) != Exclusion.None;
 
+    public IReadOnlyCollection<string>? PartnerBlocks(PeerRecord partner) => cummy.PartnerBlocks(partner.Name, partner.World);
+
     /// A drawn player other than the local one, by name and world.
     private static IPlayerCharacter? Find(PeerRecord player, IPlayerCharacter me)
     {
@@ -431,6 +504,44 @@ public sealed class SceneService : IDisposable, IEngineHost
             if (obj is IPlayerCharacter pc && pc.Address != me.Address && player.Matches(pc.Name.TextValue, pc.HomeWorld.Value.Name.ExtractText()))
                 return pc;
         return null;
+    }
+
+    public IReadOnlyList<string>? AimParts(PeerRecord giver, Anatomy anatomy)
+    {
+        if (Plugin.ObjectTable.LocalPlayer is not { } me) return null;
+        IPlayerCharacter? them = null;
+        foreach (var obj in Plugin.ObjectTable)
+        {
+            if (obj is IPlayerCharacter pc && pc.Address != me.Address && giver.Matches(pc.Name.TextValue, pc.HomeWorld.Value.Name.ExtractText()))
+            {
+                them = pc;
+                break;
+            }
+        }
+        return them is null ? null : AimFrom(me, them, anatomy);
+    }
+
+    /// Parts on <paramref name="me"/> by distance from <paramref name="them"/>'s genitals, or null without bones.
+    private IReadOnlyList<string>? AimFrom(IPlayerCharacter me, IPlayerCharacter them, Anatomy anatomy)
+    {
+        if (BoneReader.Snapshot(them) is not { } theirs || BoneReader.Snapshot(me) is not { } mine) return null;
+
+        ShotAim.BoneLookup giverBones = names => BoneReader.Average(theirs.Bones, names);
+        ShotAim.BoneLookup receiverBones = names => BoneReader.Average(mine.Bones, names);
+        var giverFrame = ShotAim.BodyFrame(giverBones, ShotAim.Facing(theirs.Yaw));
+        if (ShotAim.GiverAim(giverBones, giverFrame, anatomy) is not var (from, source)) return null;
+        var frame = ShotAim.BodyFrame(receiverBones, ShotAim.Facing(mine.Yaw));
+        var points = ShotAim.PartPoints(receiverBones, frame);
+        var order = ShotAim.Order(from, points, CummyParts.All);
+#if DEBUG
+        var penis = "";
+        if (anatomy == Anatomy.NotSet && ShotAim.PenisReadings(giverBones) is var (shaft, fromHips) && (shaft ?? fromHips) is not null)
+            penis = $"; penis shaft {shaft?.ToString("0.00") ?? "-"}y, tip from hips {fromHips?.ToString("0.00") ?? "-"}y";
+        DebugLog($"Aimed from {source} onto {(frame.FromBones ? "body" : "yaw")} frame: "
+                 + string.Join(", ", order.Take(4).Select(p => points.TryGetValue(p, out var at) ? $"{p} {Vector3.Distance(at, from):0.00}y" : p))
+                 + penis);
+#endif
+        return order;
     }
 
     public void Notify(string text) => Notifier.Info(text);
@@ -540,7 +651,7 @@ public sealed class SceneService : IDisposable, IEngineHost
         if (debugLog.Count > 12) debugLog.RemoveAt(0);
     }
 
-    /// The tip-to-hole readings between this character and the current target, both ways.
+    /// Where a climax from the current target would land on this character, without layering anything.
     public void DebugAimFromTarget()
     {
         if (Plugin.ObjectTable.LocalPlayer is not { } me || Plugin.TargetManager.Target is not IPlayerCharacter target)
@@ -550,6 +661,7 @@ public sealed class SceneService : IDisposable, IEngineHost
         }
         var anatomy = Engine?.BodyOf(new PeerRecord { Name = target.Name.TextValue, World = target.HomeWorld.Value.Name.ExtractText() })?.Anatomy ?? Anatomy.NotSet;
         DebugLog($"Their anatomy: {anatomy}.");
+        if (AimFrom(me, target, anatomy) is null) DebugLog("Couldn't read both skeletons.");
         DebugInside(target, me, "Their tip to my holes");
         DebugInside(me, target, "My tip to their holes");
     }
@@ -573,5 +685,13 @@ public sealed class SceneService : IDisposable, IEngineHost
     private static string DescribeDistances(IReadOnlyDictionary<string, float> distances)
         => distances.Count == 0 ? "no tip or hole bones" : string.Join(", ", distances.Select(d => $"{d.Key} {d.Value:0.000}y"));
 
+    /// A real layer on this character through Cummy, as a partner's climax would give.
+    public void DebugLayerMe()
+    {
+        var part = CummyParts.All[Random.Shared.Next(CummyParts.All.Count)];
+        DebugLog(cummy.LayerSelf(part, DebugName, DebugWorld) is { } outcome
+            ? $"Cummy layered {part}: {outcome}."
+            : "Cummy is missing or older than plugin API version 3.");
+    }
 #endif
 }

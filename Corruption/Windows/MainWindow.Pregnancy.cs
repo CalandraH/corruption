@@ -313,7 +313,7 @@ public sealed partial class MainWindow
                     scene.SaveProgress();
                 }
                 if (ImGui.IsItemDeactivatedAfterEdit()) scene.SaveProgress();
-                Theme.MutedWrapped($"×1 is normal: up to {CycleClock.PhaseOf(5).ConceptionChance:P0} on ovulation day. Only a partner's creampie can make you pregnant, one roll each time, so it needs Slappy & Grabby and \"Take creampies in: Pussy\" left on in Settings. A shot outside never can, and a creampie in your ass only with the setting below.");
+                Theme.MutedWrapped($"×1 is normal: up to {CycleClock.PhaseOf(5).ConceptionChance:P0} on ovulation day. Only a partner's creampie can make you pregnant, one roll each time. With Slappy & Grabby it needs Slappy there and \"Take creampies in: Pussy\" left on in Settings. With Cummy it needs \"Get layered when a partner climaxes\" on, Cummy's plugin API 6 and \"Creampie: pussy\" not blocked in Cummy; one sent straight from Cummy's menu rolls too, at most once a minute each. A shot outside never can, and a creampie in your ass only with the setting below.");
                 var untagged = p.AllowUntaggedBreeders;
                 if (ImGui.Checkbox("Partners without Corruption can get me pregnant", ref untagged))
                 {
@@ -328,11 +328,18 @@ public sealed partial class MainWindow
                     scene.SaveProgress();
                 }
                 Theme.MutedWrapped("Off: only a creampie in your pussy rolls. On: one in your ass rolls too, at the same chance.");
-                if (!slappy.IsAvailable) SlappyNotice.Draw(slappy, "pregnancy");
+                if (settings.ClimaxEffect == ClimaxEffect.Cummy)
+                {
+                    if (!cummy.HasV6)
+                        ImGui.TextColored(Theme.Warning, cummy.IsAvailable
+                            ? "Your Cummy is too old for creampies, so you can't conceive until it's updated."
+                            : "Cummy isn't connected, so you can't conceive until it's installed and updated.");
+                }
+                else if (!slappy.IsAvailable) SlappyNotice.Draw(slappy, settings, "pregnancy");
                 else if (!settings.TakePussyCreampies)
                     ImGui.TextColored(Theme.Warning, anal && settings.TakeAssCreampies
-                        ? "You turned off pussy creampies in Settings > Slappy & Grabby, so only one in your ass can get you pregnant."
-                        : "You turned off pussy creampies in Settings > Slappy & Grabby, so you can't conceive.");
+                        ? "You turned off pussy creampies in Settings > Integration, so only one in your ass can get you pregnant."
+                        : "You turned off pussy creampies in Settings > Integration, so you can't conceive.");
                 DrawBellyPicker(p);
                 DrawBellyGrowth();
             }

@@ -315,8 +315,11 @@ public sealed partial class MainWindow
         if (ImGui.SliderInt("Level", ref level, 1, 100)) tag = tag with { Level = level };
         if (ImGui.Button("Climax")) tag = tag with { ClimaxCount = tag.ClimaxCount + 1, Arousal = 20 };
         ImGui.SameLine();
+        if (ImGui.Button("Layer me through Cummy")) scene.DebugLayerMe();
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("A real layer on a random part, through Cummy plugin API 3, whichever integration is chosen. It pays no XP.");
+        ImGui.SameLine();
         if (ImGui.Button("Aim from my target")) scene.DebugAimFromTarget();
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Logs the tip-to-hole readings between you and your target, both ways.");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Shows the nearest parts on you to your target's genitals, as a climax from them would land. Nothing is layered.");
         scene.DebugTag = tag;
         DrawSimulatedSignal(engine);
         DrawSimulatedLanding(engine);

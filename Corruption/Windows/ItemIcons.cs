@@ -16,6 +16,7 @@ public static class ItemIcons
         ItemIds.FatigueSalve => FontAwesomeIcon.Leaf,
         ItemIds.AfterglowWine => FontAwesomeIcon.GlassCheers,
         ItemIds.HairTrigger => FontAwesomeIcon.Bolt,
+        ItemIds.CumMagnet => FontAwesomeIcon.Magnet,
         ItemIds.StreakCharm => FontAwesomeIcon.CalendarCheck,
         ItemIds.FertilityCharm => FontAwesomeIcon.Seedling,
         ItemIds.VirilityTonic => FontAwesomeIcon.Flask,

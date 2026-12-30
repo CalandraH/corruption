@@ -33,6 +33,7 @@
   "FirstActXp": 25,
   "ClimaxXp": 60,
   "PartnerClimaxShare": 0.5,
+  "LayerXp": 30,
   "SlappyMarkedStages": 3,
 
   "ArousalPerCorruptionTier": 0.05,

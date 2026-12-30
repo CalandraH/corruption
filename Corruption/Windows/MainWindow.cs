@@ -42,6 +42,7 @@ public sealed partial class MainWindow : Window
     private readonly ActsService acts;
     private readonly PenumbraIpc penumbra;
     private readonly SimpleHeelsIpc heels;
+    private readonly CummyBridge cummy;
     private readonly SlappyBridge slappy;
     private readonly BridgeHub bridges;
     private readonly PlateRenderer plateRenderer;
@@ -57,7 +58,7 @@ public sealed partial class MainWindow : Window
     private int newCount;
 
     public MainWindow(Settings settings, Balance balance, SceneService scene, ActsService acts, PenumbraIpc penumbra,
-        SimpleHeelsIpc heels, SlappyBridge slappy, BridgeHub bridges, PlateRenderer plateRenderer, ActDetector detector, RewardPopup popup)
+        SimpleHeelsIpc heels, CummyBridge cummy, SlappyBridge slappy, BridgeHub bridges, PlateRenderer plateRenderer, ActDetector detector, RewardPopup popup)
         : base("Corruption###CorruptionMain")
     {
         this.bridges = bridges;
@@ -67,6 +68,7 @@ public sealed partial class MainWindow : Window
         this.acts = acts;
         this.penumbra = penumbra;
         this.heels = heels;
+        this.cummy = cummy;
         this.slappy = slappy;
         this.plateRenderer = plateRenderer;
         this.detector = detector;
@@ -154,7 +156,13 @@ public sealed partial class MainWindow : Window
     [
         ("Penumbra", penumbra.IsAvailable, true, penumbra.IsAvailable ? "Connected" : "Unavailable. It's required to detect acts."),
         ("SimpleHeels", heels.IsAvailable, true, heels.IsAvailable ? "Connected" : "Unavailable. It's required to find other players."),
-        ("Slappy & Grabby", slappy.IsAvailable, true, slappy.IsAvailable ? slappy.Status : $"{slappy.Status}. It's required for climaxes, creampies and pregnancy."),
+        // One of the two is the integration chosen in Settings; the other isn't used even when it's installed.
+        settings.ClimaxEffect == ClimaxEffect.Cummy
+            ? ("Cummy", cummy.IsAvailable, true, cummy.IsAvailable ? cummy.Status : $"{cummy.Status}. It's your integration, needed for layers, creampies and pregnancy.")
+            : ("Slappy & Grabby", slappy.IsAvailable, true, slappy.IsAvailable ? slappy.Status : $"{slappy.Status}. It's your integration, needed for climaxes, creampies and pregnancy."),
+        settings.ClimaxEffect == ClimaxEffect.Cummy
+            ? ("Slappy & Grabby", true, false, "Not used: Cummy is your integration")
+            : ("Cummy", true, false, "Not used: Slappy & Grabby is your integration"),
         ("Glamourer", bridges.Glamourer.IsAvailable, false, bridges.Glamourer.IsAvailable ? "Connected, for tier visuals" : "Not installed. Only tier visuals need it."),
         ("Moodles", bridges.Moodles.IsAvailable, false, bridges.Moodles.IsAvailable ? "Connected, for statuses" : "Not installed. Only statuses need it."),
         ("Nameplate", plateRenderer.IsAvailable, false, plateRenderer.IsAvailable ? "The nameplate overlay is running" : "The overlay couldn't start, so it's off this session"),

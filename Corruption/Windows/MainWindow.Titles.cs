@@ -58,9 +58,7 @@ public sealed partial class MainWindow
             {
                 ImGui.Spacing();
                 Theme.MutedText(heading);
-                // A retired achievement's title is only listed for whoever already has it.
-                foreach (var title in TitleCatalog.All.Where(t => t.Source == source
-                             && (TitleBook.IsUnlocked(engine.Save, t.Id) || !GoalCatalog.IsRetired(t.Achievement))))
+                foreach (var title in TitleCatalog.All.Where(t => t.Source == source))
                     DrawTitleRow(engine, title, equipped, locked);
             }
             ImGui.TreePop();
