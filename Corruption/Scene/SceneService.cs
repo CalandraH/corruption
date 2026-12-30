@@ -441,11 +441,21 @@ public sealed class SceneService : IDisposable, IEngineHost
 
     // ── Slappy & Grabby ─────────────────────────────────────────────────────
 
+    /// By the bones for a link into an opening, as Slappy's own reach has it; by how close the two stand otherwise.
+    private static bool LinkInReach(IPlayerCharacter giver, IPlayerCharacter receiver, int spot)
+    {
+        if (SlappyRules.OpeningOf(spot) is { } opening && BoneReader.Snapshot(giver) is { } from && BoneReader.Snapshot(receiver) is { } to
+            && ContactAim.LinkInReach(names => BoneReader.Average(from.Bones, names), names => BoneReader.Average(to.Bones, names), opening) is { } reach)
+            return reach;
+        return System.Numerics.Vector3.Distance(giver.Position, receiver.Position) <= ContactAim.LinkReachYalms;
+    }
+
     /// There was a Slappy link at the last sample, so the heart is worth asking even before a scene is verified.
     private bool slappyLinked;
 
     /// The Slappy links between the local player and other drawn players, with names for the engine. A link with
-    /// themselves, or with an actor that isn't a player, is left out.
+    /// themselves, or with an actor that isn't a player, is left out, and so is one out of reach: Slappy lists a link
+    /// until it's stopped, even after the two have walked apart.
     private List<SlappyLink> SlappyLinks(IPlayerCharacter me)
     {
         var links = new List<SlappyLink>();
@@ -456,6 +466,7 @@ public sealed class SceneService : IDisposable, IEngineHost
             var other = intoMe ? giver : receiver;
             if (other == me.ObjectIndex || other < 0 || other >= Plugin.ObjectTable.Length) continue;
             if (Plugin.ObjectTable[other] is not IPlayerCharacter pc) continue;
+            if (!LinkInReach(intoMe ? pc : me, intoMe ? me : pc, spot)) continue;
             links.Add(new SlappyLink(new PeerRecord { Name = pc.Name.TextValue, World = pc.HomeWorld.Value.Name.ExtractText() }, intoMe, spot));
         }
         return links;

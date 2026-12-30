@@ -75,6 +75,23 @@ public static class ContactAim
         return depth < MinDepth ? null : new Entry(opening, depth, 0);
     }
 
+    /// How far a shaft's base may be from an opening, in shaft lengths, for a Slappy link there to be doing anything:
+    /// past this Slappy doesn't bend the shaft toward it at all.
+    public const float LinkReachShafts = 2.2f;
+
+    /// How close two characters stand, in yalms, for a link to count when there are no bones to tell by.
+    public const float LinkReachYalms = 0.8f;
+
+    /// Whether a Slappy link into that opening is in reach. Slappy keeps a link listed until it's stopped, however far
+    /// apart the two have walked. Null when the bones can't tell: no shaft, or no bone for the opening.
+    public static bool? LinkInReach(ShotAim.BoneLookup giver, ShotAim.BoneLookup receiver, string opening)
+    {
+        if (ShotAim.PenisTipPoint(giver) is not { } tip || ShotAim.PenisBasePoint(giver) is not { } root) return null;
+        var length = (tip - root).Length();
+        if (length < ShotAim.MinShaft || PointOf(receiver, opening) is not { } at) return null;
+        return Vector3.Distance(at, root) < LinkReachShafts * length;
+    }
+
     /// Contact by the Slappy links between the two, the deepest when there are several, or null when none of them is in.
     /// IntoOwn is true for a link into the local character.
     public static Contact? BetweenLinked(ShotAim.BoneLookup own, ShotAim.BoneLookup theirs, IEnumerable<(bool IntoOwn, string Opening)> links)

@@ -9,6 +9,10 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
+        new("0.4.3.2",
+        [
+            "Slappy links out of reach: a link only counts as a scene while your bodies are in reach. Before, a link left running in Slappy kept the scene going after you had walked apart.",
+        ]),
         new("0.4.3.1",
         [
             "Depth during Slappy links: the contact bar, strokes a minute and depth goals now work while a Slappy link is running, measured the way Slappy does, whatever the pose.",

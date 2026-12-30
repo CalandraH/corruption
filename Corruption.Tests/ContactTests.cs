@@ -51,6 +51,15 @@ public class ContactAimTests
 
     [Fact] public void ALinkedShaftOutOfReachIsNotIn() => Assert.Null(ContactAim.Linked(Sideways(PussyAt, 0.3f), Receiver, CreampieAim.Pussy));
 
+    [Fact]
+    public void ALinkIsInReachWithinSlappysBend()
+    {
+        Assert.True(ContactAim.LinkInReach(Sideways(PussyAt, 0.4f), Receiver, CreampieAim.Pussy));
+        Assert.False(ContactAim.LinkInReach(Sideways(PussyAt, 0.5f), Receiver, CreampieAim.Pussy));
+        Assert.Null(ContactAim.LinkInReach(Sideways(PussyAt, 0.1f), Vanilla, CreampieAim.Pussy));
+        Assert.Null(ContactAim.LinkInReach(Vanilla, Receiver, CreampieAim.Pussy));
+    }
+
     [Fact] public void ALinkNeedsTheOpeningsBone() => Assert.Null(ContactAim.Linked(Sideways(PussyAt, 0.05f), Vanilla, CreampieAim.Pussy));
 
     [Fact]
