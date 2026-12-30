@@ -11,26 +11,15 @@ public static class Changelog
     [
         new("0.4.3.2",
         [
-            "Slappy links out of reach: a link only counts as a scene while your bodies are in reach. Before, a link left running in Slappy kept the scene going after you had walked apart.",
-        ]),
-        new("0.4.3.1",
-        [
-            "Depth during Slappy links: the contact bar, strokes a minute and depth goals now work while a Slappy link is running, measured the way Slappy does, whatever the pose.",
-            "Climaxes outside a link: when Slappy doesn't offer its climax heart, Corruption presses its Cum button instead, which is Squirt for a pussy. Before, nothing showed.",
-            "Discord: the main window's footer, the ? help popup and this window now have a button to join the Discord server for updates and help.",
-        ]),
-        new("0.4.3.0",
-        [
-            "Slappy links are scenes: a running Slappy link with another player now counts as a scene for you, with any emote and no ticked mod, and your partner doesn't need Corruption. Turn it off with \"Count Slappy links as scenes\" in Settings > Climax effects.",
-            "Climaxes from Slappy: when a linked partner comes inside you and Slappy shows you filled, your Corruption counts their climax and the creampie, however they started it. A second load isn't seen until you push out or clean up, and loads on your body aren't read.",
-            "Pregnancy: a new setting, off by default, lets partners without Corruption get you pregnant. A partner with Corruption still needs \"can breed\" on.",
-        ]),
-        new("0.4.2.0",
-        [
-            "Slappy & Grabby: Corruption can now show your climaxes through it. When your climax fires, your Slappy heart is pressed, and while you're inside a scene partner Corruption starts a Slappy link there, if they're a Slappy pair of yours and allow it. Climaxes you start in Slappy itself don't count in Corruption.",
+            "Slappy & Grabby: Corruption now works with it. When your climax fires, Corruption presses your Slappy heart, or its Cum button (Squirt for a pussy) when the heart isn't offered. While you're inside a scene partner, Corruption starts a Slappy link there, if they're a Slappy pair of yours and allow it.",
             "Climax effects: a new setting chooses Slappy & Grabby, Cummy or both. It starts on Slappy, and uses Cummy as before while Slappy isn't installed. With Slappy alone nothing is layered, so there's no layer XP, Full Body or Cum Magnet layer, and the picker only offers inside. Choose Both or Cummy in Settings > Climax effects to keep them.",
             "Creampies with Slappy alone: Corruption decides them itself, from a Slappy link or from your bodies, with the same XP, goals, cravings and chance of conceiving. The creampie blocks you set in Cummy don't apply then. To refuse a hole, turn it off under \"Take creampies in\" in Settings > Climax effects.",
+            "Slappy links are scenes: a running Slappy link with another player counts as a scene for you while your bodies are in reach, with any emote and no ticked mod, and your partner doesn't need Corruption. Turn it off with \"Count Slappy links as scenes\" in Settings > Climax effects.",
+            "Climaxes from Slappy: when a linked partner comes inside you and Slappy shows you filled, your Corruption counts their climax and the creampie, however they started it. A second load isn't seen until you push out or clean up, and loads on your body aren't read.",
+            "Depth during Slappy links: the contact bar, strokes a minute and depth goals work while a link is running, whatever the pose.",
+            "Pregnancy: a new setting, off by default, lets partners without Corruption get you pregnant. A partner with Corruption still needs \"can breed\" on.",
             "Marked: while Slappy shows fluid on or in you, you get a flat +9% scene XP, or your Cummy layers' bonus when that's higher.",
+            "Discord: the main window's footer, the ? help popup and this window have a button to join the Discord server for updates and help.",
         ]),
         new("0.4.1.0",
         [

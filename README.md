@@ -60,10 +60,10 @@ Your animations don't need to match. Each of you just plays something from your 
 
 ### 💗 Climax effects
 - Choose what shows a climax in Settings: Slappy & Grabby, Cummy, or both. Slappy is used when it's installed, otherwise Cummy.
-- **Slappy & Grabby** plays your climax on your body when Corruption fires it, and shows a creampie where it is. While you're inside a partner, Corruption starts a Slappy link there, which needs them to be a Slappy pair of yours and to allow it. Corruption decides creampies itself, and you can refuse either hole in Settings.
+- **Slappy & Grabby** plays your climax on your body when Corruption fires it (a squirt for a pussy), and shows a creampie where it is. While you're inside a partner, Corruption starts a Slappy link there, which needs them to be a Slappy pair of yours and to allow it. Corruption decides creampies itself, and you can refuse either hole in Settings.
 - **Cummy** layers you where a partner's climax lands, and its own blocks decide what you take.
 - With Slappy alone nothing is layered, so the Cummy extras below need Cummy or both.
-- **A Slappy link is a scene too.** With a link running you earn with any emote, no ticked mod needed, and your partner doesn't need Corruption. When they come inside you and Slappy shows you filled, that counts as their climax; a second load isn't seen until you push out, and loads on your body aren't read. Turn it off in Settings.
+- **A Slappy link is a scene too.** With a link running and your bodies in reach you earn with any emote, no ticked mod needed, and your partner doesn't need Corruption. When they come inside you and Slappy shows you filled, that counts as their climax; a second load isn't seen until you push out, and loads on your body aren't read. The depth bar works during a link too. Turn it off in Settings.
 
 ### 💦 Cummy extras
 - Get layered where your partner climaxes, creampied when they finish inside, and lick each other clean.
