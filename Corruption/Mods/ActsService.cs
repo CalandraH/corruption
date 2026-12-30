@@ -22,6 +22,9 @@ public sealed class ActsService
     private Task<List<ActCandidate>>? scanning;
     private bool rescanWanted;
 
+    /// The ticked folders <see cref="Mods"/> was read for.
+    private readonly ScannedFolders scannedFolders = new();
+
     public ActsFile File { get; }
 
     /// A load problem to tell the user once, or null.
@@ -37,6 +40,11 @@ public sealed class ActsService
     public int Version { get; private set; }
 
     public bool IsScanning => scanning is not null;
+
+    /// <see cref="Mods"/> shows what the ticked folders hold now: no scan is waiting or running, and the last one started
+    /// got through, for the folders ticked now. After a folder change or a change in Penumbra it isn't until the scan for
+    /// it is in; after a failed one it takes a Refresh.
+    public bool IsListCurrent => scanning is null && !rescanWanted && !penumbra.ModsDirty && scannedFolders.IsFor(File);
 
     public ActsService(PenumbraIpc penumbra, ModScanner scanner, string configDirectory)
     {
@@ -78,6 +86,8 @@ public sealed class ActsService
     private void StartScan()
     {
         rescanWanted = false;
+        // Out of date from here, even if this scan never gets going: what's listed may have moved.
+        scannedFolders.Started(File.Folders);
         var root = penumbra.TryGetModDirectory();
         var list = penumbra.TryGetModList();
         if (string.IsNullOrEmpty(root) || list is null) return;
@@ -105,6 +115,7 @@ public sealed class ActsService
         Mods = found.GroupBy(c => c.ModDirectory, StringComparer.OrdinalIgnoreCase)
             .Select(g => new ModRow(g.Key, g.First().ModName, g.First().Folder, g.Count(c => c.Pose is not null), g.Count(c => c.Pose is null)))
             .ToList();
+        scannedFolders.Applied();
 
         // Everything in a folder the user just ticked is what they're looking at, not "new".
         if (folderBaseline.Count > 0)
@@ -149,6 +160,18 @@ public sealed class ActsService
         File.Mods.Add(new ModPick { ModDirectory = mod.Directory, ModName = mod.Name });
         File.KnownMods.Add(mod.Directory);
         Save();
+    }
+
+    /// Picks every mod listed that can count, saving once.
+    public void PickAll(IEnumerable<ModRow> mods)
+    {
+        if (File.PickAll(mods.Where(m => m.Countable > 0).Select(m => (m.Directory, m.Name))) > 0) Save();
+    }
+
+    /// Unpicks these mods, saving once.
+    public void UnpickAll(IEnumerable<string> modDirectories)
+    {
+        if (File.UnpickAll(modDirectories) > 0) Save();
     }
 
     /// Excludes or includes animations of a mod, saving and redetecting when anything changed.
